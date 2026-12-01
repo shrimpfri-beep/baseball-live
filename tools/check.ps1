@@ -21,12 +21,8 @@ $cams = @(Get-PnpDevice -Class Camera, Image -PresentOnly -ErrorAction SilentlyC
 if ($cams.Count) { $cams | ForEach-Object { Say "    · $($_.FriendlyName)" Gray } } else { Say '    (윈도우에 등록된 카메라 장치 없음)' Gray }
 $names = ($cams | ForEach-Object { $_.FriendlyName }) -join ' | '
 $procs = (Get-Process -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }) -join ' | '
-if ($names -match 'usb video|cam ?link|elgato|avermedia|capture|hdmi|ezcap|ugreen|canon|eos|magewell') { Ok 'R5 메인: 캡처카드(또는 캐논) 장치 확인' }
-else { Issue 'R5 메인: 캡처카드가 보이지 않습니다 → HDMI·USB 3.0 연결, 카메라 전원, HDMI 출력 확인' }
-if ($names -match 'gopro' -or $procs -match 'gopro') { Ok '고프로 전경: GoPro Webcam 확인' }
-else { Issue '고프로 전경: GoPro Webcam 앱이 실행 중이 아닙니다 → 앱 실행 후 고프로 USB 연결' }
-if ($procs -match 'camo|ivcam' -or $names -match 'camo|ivcam|iphone') { Ok '아이폰 이동: Camo/iVCam 실행 중' }
-else { Issue '아이폰 이동: Camo 또는 iVCam이 실행 중이 아닙니다 → PC·아이폰 앱 실행 후 연결' }
+if ($cams.Count) { Ok "카메라 장치 $($cams.Count)대 인식 — 방송 스튜디오에서 CAM 1~5에 배정하세요" }
+else { Issue '카메라 장치가 보이지 않습니다 → 케이블·전원, 캡처카드나 웹캠 앱 실행 여부 확인' }
 $busy = $procs -match '(^| )(obs64|obs32|Zoom|Teams|ms-teams|Camera|WindowsCamera)( |$)'
 if ($busy) { Issue '카메라를 점유할 수 있는 프로그램(OBS·줌·팀즈·카메라 앱)이 실행 중입니다 → 종료하세요' } else { Ok '카메라를 점유하는 다른 프로그램 없음' }
 

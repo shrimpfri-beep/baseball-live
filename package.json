@@ -1,0 +1,19 @@
+{
+  "name": "baseball-live-dev",
+  "version": "5.4.0",
+  "private": true,
+  "type": "module",
+  "description": "야구 라이브 중계 시스템 — 개발·테스트 도구 (Claude Code 작업용)",
+  "scripts": {
+    "setup": "npm install && npm --prefix site install && npm --prefix 송출도우미 install && npx playwright install chromium",
+    "dev": "npm --prefix site run dev",
+    "helper:test": "node scripts/helper-test.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node scripts/check.mjs && playwright test",
+    "test:ui": "playwright test --ui",
+    "deploy": "npm --prefix site run deploy"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

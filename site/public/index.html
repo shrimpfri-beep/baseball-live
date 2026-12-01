@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>야구 라이브 중계 시스템</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<!-- 예능 자막 글꼴 (Google Fonts + 눈누 무료 글꼴) -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Noto+Sans+KR:wght@700;900&display=swap">
 <style>
 /* =========================================================
    DESIGN TOKENS
@@ -26,7 +29,14 @@ body.mode-overlay .viewport,body.mode-stage .viewport{position:fixed;inset:0}
 .stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;font-family:var(--font);color:var(--fg)}
 .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#00b140}
 .stage video.mirror{transform:scaleX(-1)}
-#ov,#evb{position:absolute;inset:0;pointer-events:none}
+#ov,#evb,#capb{position:absolute;inset:0;pointer-events:none}
+/* 예능 자막 (캔버스 1장, 등장 효과는 업로드한 디자인과 같은 keyframes) */
+#capb canvas{position:absolute;width:1400px;height:320px;transform-origin:50% 50%;transition:opacity .3s}
+#capb canvas.cap-out{opacity:0}
+@keyframes capSlam{0%{transform:scale(1.45) translateY(-20px);opacity:0}60%{transform:scale(.96) translateY(4px);opacity:1}82%{transform:scale(1.02)}100%{transform:none;opacity:1}}
+@keyframes capPop{0%{transform:scale(.5);opacity:0}68%{transform:scale(1.08);opacity:1}100%{transform:none;opacity:1}}
+@keyframes capFire{0%{transform:scale(1.25);filter:brightness(1.6);opacity:0}50%{transform:scale(.98);filter:brightness(1.2);opacity:1}100%{transform:none;filter:none;opacity:1}}
+#capb .cap-slam{animation:capSlam .36s cubic-bezier(.22,1,.36,1)}#capb .cap-pop{animation:capPop .32s cubic-bezier(.34,1.56,.64,1)}#capb .cap-fire{animation:capFire .4s ease-out}
 
 /* scorebug */
 .bug{position:absolute;top:40px;left:40px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.35))}
@@ -140,6 +150,30 @@ body.mode-overlay .viewport,body.mode-stage .viewport{position:fixed;inset:0}
 .btn kbd{font-family:inherit;font-size:11px;background:rgba(0,0,0,.35);padding:1px 5px;border-radius:4px;opacity:.85}
 .grid{display:grid;gap:6px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+/* 예능 자막 패널 */
+.capstage .preview{max-width:760px;margin:0 auto}
+.capw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media(max-width:1000px){.capw{grid-template-columns:1fr}}
+.caplist,.capedit{display:flex;flex-direction:column;gap:8px;min-width:0}
+.capcats .btn small{opacity:.6;font-size:10px}
+.capgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;max-height:420px;overflow:auto;padding-right:2px}
+.capcard{display:flex;align-items:center;gap:8px;background:#0d1117;border:1px solid #30363d;border-left:5px solid var(--a);border-radius:9px;padding:7px 7px 7px 9px;cursor:pointer;min-width:0}
+.capcard:hover{border-color:#58a6ff;border-left-color:var(--a)}.capcard.on{background:#16243a;border-color:#1f6feb;border-left-color:var(--a)}
+.capcard.live{box-shadow:0 0 0 2px #da3633 inset}
+.capt em{font-style:normal;color:#79c0ff}
+.capstyles{display:flex;flex-wrap:wrap;gap:5px}.capstyles .btn{border-left:4px solid var(--a)}
+.capt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.capt b{font-size:11px;color:#8b949e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capt span{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cappv{width:100%;aspect-ratio:700/160;border-radius:10px;border:1px solid #30363d;display:block}
+.capstat{font-size:13px;font-weight:700;color:#8b949e;padding:6px 10px;background:#0d1117;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capstat.live{color:#fff;background:#8e1519}
+.capopts label,.capform label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#8b949e;font-weight:700}
+.capopts label{flex-direction:row;align-items:center;gap:6px}
+.capform{display:flex;flex-direction:column;gap:8px}
+.capform label{min-width:0}.capform input{width:100%;box-sizing:border-box}
+.capdot{width:24px;height:24px;border-radius:50%;border:2px solid #30363d;cursor:pointer;padding:0}
+.capdot.on{border-color:#fff;box-shadow:0 0 0 2px #1f6feb}
 .sit{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .sit .inn2{font-size:30px;font-weight:900}
 .sit .score{font-size:30px;font-weight:900}
@@ -273,6 +307,13 @@ body.mode-m .m-hit{height:62px;font-size:21px}
 .madj div{display:flex;align-items:center;gap:6px;background:#0d1117;border:1px solid #30363d;border-radius:12px;padding:5px 6px 5px 10px;font-weight:800;font-size:14px}
 .madj span{flex:1}.madj b{min-width:20px;text-align:center}.madj button{min-width:42px;height:38px;border-radius:10px}
 .mhint{font-size:12px;color:#8b949e;font-weight:600;line-height:1.5}
+.mcapst{font-size:13px;font-weight:700;color:#8b949e;background:#0d1117;border-radius:10px;padding:8px 10px}.mcapst.live{background:#8e1519;color:#fff}
+.mcapcats{display:flex;gap:6px;overflow-x:auto;margin:12px 0 8px;padding-bottom:2px}.mcapcats button{flex:none;padding:8px 12px;font-size:14px;border-radius:999px}
+.mcaplist{display:flex;flex-direction:column;gap:6px}
+.mcap{display:flex;gap:6px}.mcap button.go{flex:1;min-width:0;text-align:left;padding:10px 12px;border-left:5px solid var(--a);display:flex;flex-direction:column;gap:2px}
+.mcap button.go b{font-size:12px;color:#8b949e}.mcap button.go span{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mcap button.ed{width:52px;flex:none}
+.mlabel{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#8b949e;font-weight:700;margin-bottom:8px}
 body.mode-m .toast{bottom:auto;top:44%;max-width:92vw;text-align:center;font-size:14px}
 body.mode-m dialog{width:94vw}
 
@@ -310,7 +351,7 @@ details.panel[open]>summary{margin-bottom:8px}
 .scene.pgm{border-color:#f85149;background:#3d1214}.scene.pvw{border-color:#3fb950;background:#12301b}
 .transbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid #30363d}
 .transbar #takeBtn:disabled{opacity:.4}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .tile{position:relative;border:3px solid #30363d;border-radius:10px;overflow:hidden;cursor:pointer;background:#000}
 .tile .tv{aspect-ratio:16/9;background:#0b1220}.tile video{width:100%;height:100%;object-fit:cover;display:block}
 .tile .tl{position:absolute;left:0;top:0;padding:4px 8px;background:rgba(0,0,0,.65);font-size:12px;font-weight:800;border-bottom-right-radius:8px}
@@ -379,19 +420,318 @@ function newTeam(label,short,color){
   const P={id:uid(),no:'11',name:label+' 투수'};roster.push(P);
   return{name:label+'팀',short,color,roster,lineup,pitcher:P.id,pitchers:[P.id]};
 }
+/* =========================================================
+   예능 자막 (캡션) — 방송 레퍼런스 5종 스타일
+   - 프리셋·수정본: S.captions (배열, 경기방으로 동기화) · 항목 {id,cat,style,subTag,part1,part2}
+   - 송출 상태: S.view.cap = {on,item,ts,dur,pos}
+   - 렌더러는 drawCaption 하나(700x160 로컬 좌표, 화면에는 2배). HTML 오버레이(<canvas>)와 스튜디오 출력이 같은 함수를 씀
+   ========================================================= */
+const CAP_BH='"Black Han Sans","Noto Sans KR",sans-serif',CAP_DH='"Do Hyeon","Noto Sans KR",sans-serif';
+const CAP_W=700,CAP_H=160,CAP_K=2;
+const CAP_STYLES={
+  navy3d:{n:'① 3D 네이비 입체',ref:'"와우 잘 본다!" 스타일',anim:'pop',dot:'#3B5BA9'},
+  blueBrush:{n:'② 블루 브러시 투톤',ref:'"분위기 그대로 역전까지" 스타일',anim:'slam',dot:'#0047FF'},
+  fireTwoTone:{n:'③ 불꽃 + 화이트·레드',ref:'"하필 돌아온 상위 타선" 스타일',anim:'fire',dot:'#F97316'},
+  redStamp3d:{n:'④ 3D 광택 스탬프',ref:'"3아웃" 스타일',anim:'slam',dot:'#EF2323'},
+  vintageRed:{n:'⑤ 블루 브러시 + 빈티지 레드',ref:'"1아웃 주자 만루" 스타일',anim:'slam',dot:'#991B1B'}};
+const CAP_CATS=[['ALL','전체'],['SIT','상황'],['PSY','심리'],['BAT','타자'],['PIT','투수'],['DEF','수비'],['TAC','작전·해설'],['DUG','덕아웃'],['MY','내 자막']];
+// [id, 분류, 스타일, 서브태그, 앞부분, 강조 뒷부분]
+const CAP_PRESETS=[
+["BAT-01","BAT","navy3d","이걸 참네","와우","잘 본다!"],
+["BAT-02","BAT","fireTwoTone","1번 타자","하필 돌아온","상위 타선"],
+["BAT-03","BAT","fireTwoTone","쐐기","오늘 2루 방향","치면 이긴다"],
+["BAT-04","BAT","blueBrush","타격감 폭발","담장 넘어가는","역전 쓰리런!"],
+["SIT-01","SIT","blueBrush","흐름 타","분위기 그대로","역전까지"],
+["SIT-02","SIT","vintageRed","안 괜찮음...","1아웃","주자 만루"],
+["SIT-03","SIT","fireTwoTone","9회 말 투아웃","승리까지 남은","아웃카운트 1개"],
+["SIT-04","SIT","navy3d","풀카운트 승부","피할 곳 없는","외나무다리!"],
+["DEF-01","DEF","redStamp3d","","3아웃",""],
+["DEF-02","DEF","blueBrush","철벽 수비","몸을 날리는","슈퍼 캐치!"],
+["DEF-03","DEF","vintageRed","치명적 실수...","아쉬운","포구 실책"],
+["PIT-01","PIT","fireTwoTone","148km/h 돌직구","포수 미트 찢는","강속구 삼진!"],
+["PIT-02","PIT","redStamp3d","","루킹 삼진!",""],
+["PIT-03","PIT","vintageRed","영점 흔들...","스트레이트 볼넷","위기 자초"],
+["PSY-01","PSY","navy3d","타석 속마음","제발 스트라이크만","들어와라..."],
+["PSY-02","PSY","vintageRed","마운드 위기","제발 빗맞아라","제발...!"],
+["PSY-03","PSY","blueBrush","내야수 압박","내 쪽으로는","오지 마라..."],
+["TAC-01","TAC","blueBrush","벤치 작전 사인","무사 1·2루 정석","희생번트 작전"],
+["TAC-02","TAC","fireTwoTone","승부수","투구와 동시에","히트 앤 런!"],
+["TAC-03","TAC","navy3d","수비 시프트","홈 승부를 위한","전진 수비!"],
+["DUG-01","DUG","navy3d","덕아웃 반응","폼 미쳤다","진짜 ㅋㅋㅋㅋ"],
+["DUG-02","DUG","fireTwoTone","벤치 경악","이걸 치네?","실화냐 ㄷㄷ"],
+["DUG-03","DUG","blueBrush","벤치 훈수 폭발","선풍기 제대로","틀었네~ ㅋㅋ"],
+["DUG-04","DUG","vintageRed","벤치 갑분싸","갑자기 분위기","얼음 땡..."]];
+function capDefaults(){return CAP_PRESETS.map(([id,cat,style,subTag,part1,part2])=>({id,cat,style,subTag,part1,part2}))}
+// 이전 디자인(문구 1줄) 목록은 새 기본 프리셋으로 교체
+function capMigrate(st){if(st&&(!Array.isArray(st.captions)||!st.captions.length||st.captions.some(c=>!c||!CAP_STYLES[c.style])))st.captions=capDefaults();return st}
+function capText(item){const p1=String(item.part1??item.line1??'').trim(),p2=String(item.part2||'').trim();
+  return{p1,p2,sub:String(item.subTag??item.badge??'').trim(),full:[p1,p2].filter(Boolean).join(' ')||'자막 입력'}}
+const capStyleOf=item=>CAP_STYLES[item.style]?item.style:'navy3d';
+const capAnimOf=item=>CAP_STYLES[capStyleOf(item)].anim;
+
+let CAP_GRUNGE=null;
+function capGrunge(ctx){if(!CAP_GRUNGE){const c=document.createElement('canvas');c.width=c.height=40;const g=c.getContext('2d');
+  g.fillStyle='#DC2626';g.fillRect(0,0,40,40);g.globalAlpha=.65;g.fillStyle='#7F1D1D';g.beginPath();g.arc(8,12,1.4,0,7);g.fill();
+  g.globalAlpha=.55;g.beginPath();g.arc(27,29,1.8,0,7);g.fill();g.globalAlpha=.7;g.strokeStyle='#991B1B';g.lineWidth=1.5;
+  g.beginPath();g.moveTo(4,34);g.lineTo(14,31);g.moveTo(24,8);g.lineTo(35,11);g.moveTo(16,20);g.lineTo(21,23);g.stroke();CAP_GRUNGE=c}
+  return ctx.createPattern(CAP_GRUNGE,'repeat')}
+// 700x160 로컬 좌표에 자막 1개를 그림 (업로드한 SVG 디자인을 캔버스로 옮김)
+function drawCaption(ctx,item){
+  const {p1,p2,sub,full}=capText(item),style=capStyleOf(item),len=full.length;
+  const SK=d=>Math.tan(d*Math.PI/180);
+  const skewAt=(deg,ox,oy)=>{ctx.translate(ox,oy);ctx.transform(1,0,SK(deg),1,0,0);ctx.translate(-ox,-oy)};
+  const fitSz=(sz,txt,max=650)=>{ctx.font=`${sz}px ${CAP_BH}`;while(sz>24&&ctx.measureText(txt).width>max){sz-=2;ctx.font=`${sz}px ${CAP_BH}`}return sz};
+  const both=(t,x,y,col,lw)=>{ctx.fillStyle=col;ctx.fillText(t,x,y);if(lw){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.strokeText(t,x,y)}};
+  const vgrad=(y,sz,stops)=>{const g=ctx.createLinearGradient(0,y-sz*.5,0,y+sz*.5);stops.forEach(([o,c])=>g.addColorStop(o,c));return g};
+  // 앞/뒤 투톤 배치 (뒤 문구 앞 12px 띄움, 전체를 가운데 정렬)
+  const lay=(sz,cx)=>{ctx.font=`${sz}px ${CAP_BH}`;const w1=ctx.measureText(p1).width,w2=p2?ctx.measureText(p2).width:0,gap=p2&&p1?12:0,tot=w1+gap+w2,x1=cx-tot/2;return{x1,x2:x1+w1+gap,tot}};
+  const tag=(x,y,rot,w,paths,fs=19)=>{ctx.save();ctx.translate(x,y);ctx.rotate(rot*Math.PI/180);
+    paths.forEach(([d,c,a])=>{ctx.globalAlpha=a||1;ctx.fillStyle=c;ctx.fill(new Path2D(d))});ctx.globalAlpha=1;
+    ctx.font=`${fs}px ${CAP_DH}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#FFFFFF';ctx.fillText(sub,w/2,15.5);ctx.restore()};
+  ctx.save();ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineCap='round';
+  const base=len<=4?76:len<=8?58:len<=12?48:40;
+  if(style==='navy3d'){
+    const sz=fitSz(base,full);ctx.textAlign='center';
+    for(let i=11;i>=1;i--)both(full,350+Math.round(i*.9),96+Math.round(i*1.15),'#0B214A',14);
+    both(full,350,96,'#0B214A',14);both(full,350,96,'#FFFFFF',0);
+    if(sub){ctx.font=`25px ${CAP_BH}`;ctx.textAlign='left';ctx.textBaseline='alphabetic';both(sub,90,39,'#0B214A',9);both(sub,88,36,'#FFFFFF',0)}
+  }else if(style==='blueBrush'){
+    if(sub){const w=Math.max(88,sub.length*18+26);tag(56,22,-1.5,w,[[`M 4,2 L ${w},0 L ${w-4},28 L 0,30 Z`,'#0047FF'],[`M 0,6 L ${w+3},4 L ${w-1},24 L -3,26 Z`,'#0055FF',.75]])}
+    const sz=fitSz(base,full);ctx.save();skewAt(-11,350,88);ctx.textAlign='left';
+    let L=lay(sz,353);both(p1,L.x1,92,'#041338',13);if(p2)both(p2,L.x2,92,'#041338',13);
+    L=lay(sz,350);both(p1,L.x1,88,'#0038CC',11);if(p2){both(p2,L.x2,88,'#FFFFFF',11);both(p2,L.x2,88,'#0033B3',5)}
+    both(p1,L.x1,88,vgrad(88,sz,[[0,'#FFFFFF'],[.55,'#F1F5F9'],[1,'#CBD5E1']]),0);
+    if(p2)both(p2,L.x2,88,vgrad(88,sz,[[0,'#388BFF'],[.45,'#0051FF'],[1,'#002DB3']]),0);ctx.restore();
+  }else if(style==='fireTwoTone'){
+    let g=ctx.createLinearGradient(0,118,0,22);g.addColorStop(0,'rgba(153,27,27,.92)');g.addColorStop(.55,'rgba(220,38,38,.88)');g.addColorStop(1,'rgba(249,115,22,.78)');
+    ctx.fillStyle=g;ctx.fill(new Path2D('M 38,118 Q 32,75 56,55 Q 52,82 70,68 Q 82,30 112,24 Q 104,58 132,48 Q 165,36 210,56 Q 270,38 350,52 Q 430,36 495,54 Q 545,32 582,48 Q 604,22 628,42 Q 622,68 648,54 Q 668,78 662,118 Z'));
+    g=ctx.createLinearGradient(0,118,0,42);g.addColorStop(0,'rgba(220,38,38,.9)');g.addColorStop(1,'rgba(250,204,21,.75)');
+    ctx.fillStyle=g;ctx.fill(new Path2D('M 65,118 Q 75,78 106,52 Q 112,76 142,64 Q 230,52 350,64 Q 470,50 562,62 Q 592,42 615,66 Q 635,84 635,118 Z'));
+    if(sub){ctx.save();ctx.translate(96,36);ctx.transform(1,0,SK(-12),1,0,0);ctx.font=`24px ${CAP_BH}`;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+      both(sub,2,2,'#09090B',9);both(sub,0,0,'#FFFFFF',0);ctx.restore()}
+    const sz=fitSz(base,full);ctx.save();skewAt(-10,350,90);ctx.textAlign='left';
+    let L=lay(sz,354);both(p1,L.x1,95,'#09090B',13);if(p2)both(p2,L.x2,95,'#09090B',13);
+    L=lay(sz,350);both(p1,L.x1,90,'#09090B',12);if(p2)both(p2,L.x2,90,'#09090B',12);
+    const dg=st=>{const q=ctx.createLinearGradient(L.x1,90-sz*.5,L.x1+L.tot,90+sz*.5);st.forEach(([o,c])=>q.addColorStop(o,c));return q};
+    both(p1,L.x1,90,dg([[0,'#FFFFFF'],[.5,'#E2E8F0'],[1,'#FFFFFF']]),0);
+    if(p2)both(p2,L.x2,90,dg([[0,'#FF5252'],[.45,'#E61E1E'],[.75,'#B91C1C'],[1,'#EF4444']]),0);ctx.restore();
+  }else if(style==='redStamp3d'){
+    const sz=fitSz(len<=4?86:len<=7?68:54,full);ctx.save();skewAt(-8,350,74);ctx.textAlign='center';
+    for(let i=10;i>=1;i--)both(full,350+i*.8,74+i*1.1,'#380404',8);
+    both(full,349,72.5,'#FFA8A8',2.5);both(full,350,74,vgrad(74,sz,[[0,'#FF6B6B'],[.22,'#EF2323'],[.65,'#C81010'],[1,'#8F0707']]),0);ctx.restore();
+  }else{
+    if(sub){const w=Math.max(96,sub.length*18+28);tag(56,20,-1,w,[[`M 3,1 L ${w},0 L ${w-3},28 L 0,29 Z`,'#0047FF']])}
+    const sz=fitSz(base,full,630);ctx.textAlign='center';try{ctx.letterSpacing='2px'}catch(e){}
+    both(full,353,90,'#2B0707',9);both(full,350,86,'#450A0A',7);both(full,350,86,capGrunge(ctx),0);
+  }
+  ctx.restore();
+}
+// 등장 효과 (업로드한 CSS keyframes를 숫자로 옮김) → {s 배율, dx, dy, a 투명도, b 밝기}
+const CAP_KF={pop:[320,[[0,{s:.5,a:0}],[.68,{s:1.08}],[1,{}]]],
+  slam:[360,[[0,{s:1.45,dy:-10,a:0}],[.6,{s:.96,dy:2}],[.82,{s:1.02}],[1,{}]]],
+  fire:[400,[[0,{s:1.25,b:1.6,a:0}],[.5,{s:.98,b:1.2}],[1,{}]]]};
+function capAnim(an,ms){const D={s:1,dx:0,dy:0,a:1,b:1},K=CAP_KF[an];if(!K)return D;const p=Math.min(1,Math.max(0,ms/K[0])),ks=K[1];
+  for(let i=1;i<ks.length;i++)if(p<=ks[i][0]){const[a0,A]=ks[i-1],[b0,B]=ks[i],t=(p-a0)/((b0-a0)||1),e=1-(1-t)*(1-t),o={};
+    for(const q in D){const x=q in A?A[q]:D[q],y=q in B?B[q]:D[q];o[q]=x+(y-x)*e}return o}
+  return D}
+// 화면 위치 (1920x1080). 'low'는 타자 정보·하단 자막·하단 스코어보드를 피해서 자동으로 올라감
+function capFrame(v,st){const k=CAP_K,x=Math.round((1920-CAP_W*k)/2),pos=(v.cap&&v.cap.pos)||'low',tick=v.showTicker&&String(v.ticker||'').trim();
+  if(pos==='top')return{x,y:10,k};
+  if(pos==='mid')return{x,y:Math.round((1080-CAP_H*k)/2),k};
+  let bottom=v.scene==='live'&&v.showBatter&&(!st||st.pos!=='bl')?905:1040;if(st&&st.pos==='bl'&&v.scene==='live')bottom=Math.min(bottom,860);
+  if(tick)bottom-=70;return{x,y:Math.round(bottom-150*k),k}}
+// 자동 내림 시간이 한참 지난 자막(새로고침·늦게 연 화면)은 다시 띄우지 않음
+function capStale(c){return !c||!c.on||!c.item||(c.dur>0&&Math.abs(Date.now()-c.ts)>c.dur*1000+15000)}
+function paintCap(cv,item,k){const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.scale(k,k);drawCaption(x,item)}
+let capLast=0,capHT=null;
+function renderCap(force){const box=document.getElementById('capb');if(!box)return;const c=S.view.cap,cur=box.querySelector('canvas');
+  if(!c||!c.on||!c.item){capLast=c?c.ts:0;if(cur&&!cur.classList.contains('cap-out')){cur.classList.add('cap-out');clearTimeout(capHT);capHT=setTimeout(()=>box.innerHTML='',320)}return}
+  const f=capFrame(S.view,S.settings);
+  if(c.ts===capLast){if(cur){cur.style.top=f.y+'px';if(force===true)paintCap(cur,c.item,f.k)}return}
+  capLast=c.ts;clearTimeout(capHT);
+  if(capStale(c)){box.innerHTML='';return}
+  const cv=document.createElement('canvas');cv.width=CAP_W*f.k;cv.height=CAP_H*f.k;
+  cv.className='cap-'+capAnimOf(c.item);cv.style.left=f.x+'px';cv.style.top=f.y+'px';
+  paintCap(cv,c.item,f.k);box.innerHTML='';box.appendChild(cv);
+  if(c.dur>0)capHT=setTimeout(()=>{cv.classList.add('cap-out');setTimeout(()=>cv.remove(),320)},c.dur*1000)}
+const capPanels=[];
+(function capFontsLoad(){if(!document.fonts)return;
+  ['32px "Black Han Sans"','19px "Do Hyeon"'].forEach(f=>{try{document.fonts.load(f,'가나다ABC').catch(()=>{})}catch(e){}});
+  let t=null;document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{clearTimeout(t);t=setTimeout(()=>{renderCap(true);capPanels.forEach(p=>p.preview())},50)})})();
+
+/* ---------- 자막 보내기·내리기 (모든 화면 공용) ---------- */
+function capPref(){try{return Object.assign({dur:5,pos:'low'},JSON.parse(localStorage.getItem('bbcast-cap')||'{}'))}catch(e){return{dur:5,pos:'low'}}}
+function capSavePref(p){try{localStorage.setItem('bbcast-cap',JSON.stringify(p))}catch(e){}}
+let capAutoT=null;
+function capShow(item,dur,pos){const ts=Date.now();dur=+dur||0;
+  S.view.cap={on:true,item:{id:item.id,style:capStyleOf(item),subTag:item.subTag||'',part1:item.part1||'',part2:item.part2||''},ts,dur,pos:pos||'low'};
+  commit(true);clearTimeout(capAutoT);if(dur>0)capAutoT=setTimeout(()=>{if(S.view.cap&&S.view.cap.ts===ts&&S.view.cap.on)capHide()},dur*1000+500)}
+function capHide(){const c=S.view.cap;if(!c||!c.on)return;S.view.cap={...c,on:false};commit(true)}
+function capStatus(){const c=S.view.cap;if(!c||!c.on||!c.item)return{on:false,txt:'⚪ 대기 중 — 자막을 고르고 ▶ 송출'};
+  const left=c.dur>0?Math.max(0,Math.ceil(c.dur-(Date.now()-c.ts)/1000)):null;
+  return{on:left!==0,id:c.item.id,txt:`🔴 송출 중 · ${capText(c.item).full}`+(left===null?' · 내릴 때까지 계속':` · ${left}초 뒤 자동으로 내려감`)}}
+
+/* ---------- 자막 패널 (스튜디오·기록 컨트롤 공용) ---------- */
+function makeCapPanel(mount){
+  const P={cat:'ALL',q:'',sel:null,draft:null,dirty:false,pref:capPref(),sig:'',arm:''};
+  const opt=(o,cur)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===cur?' selected':''}>${v}</option>`).join('');
+  mount.innerHTML=`<div class="capw">
+    <div class="caplist">
+      <div class="row"><input data-c="q" placeholder="🔍 자막 문구·키워드 검색 (만루, 삼진, ㅋㅋ…)" style="flex:1"><button class="btn sm" data-c="new">＋ 새 자막</button></div>
+      <div class="row capcats" data-c="cats"></div>
+      <div class="capgrid" data-c="grid"></div>
+    </div>
+    <div class="capedit">
+      <canvas data-c="pv" class="cappv" width="${CAP_W*2}" height="${CAP_H*2}"></canvas>
+      <div class="capstat" data-c="stat"></div>
+      <div class="grid g2"><button class="btn g lg" data-c="send">▶ 송출 <kbd>Ctrl+Enter</kbd></button><button class="btn r lg" data-c="hide">⏹ 내리기 <kbd>Esc</kbd></button></div>
+      <div class="row capopts"><label>표시 시간 <select data-c="dur">${opt({3:'3초',5:'5초',8:'8초',12:'12초',0:'내릴 때까지'},String(P.pref.dur))}</select></label>
+        <label>위치 <select data-c="pos">${opt({low:'하단 (자동 회피)',mid:'화면 중앙',top:'상단'},P.pref.pos)}</select></label></div>
+      <div class="capform" data-c="form">
+        <div class="capstyles">${Object.entries(CAP_STYLES).map(([k,v])=>`<button class="btn sm" data-c="st" data-k="${k}" title="${v.ref}" style="--a:${v.dot}">${v.n}</button>`).join('')}</div>
+        <div class="grid g3"><label>상단 서브 태그<input data-c="f:subTag" maxlength="20" placeholder="예: 이걸 참네"></label>
+          <label>앞부분 (흰색·메인)<input data-c="f:part1" maxlength="20" placeholder="예: 분위기 그대로"></label>
+          <label>강조 뒷부분 (파랑·빨강)<input data-c="f:part2" maxlength="20" placeholder="예: 역전까지 (선택)"></label></div>
+        <div class="row"><label style="flex-direction:row;align-items:center;gap:6px">분류 <select data-c="f:cat">${opt(Object.fromEntries(CAP_CATS.slice(1)))}</select></label>
+          <span class="sp"></span><button class="btn sm b" data-c="save">💾 저장</button><button class="btn sm" data-c="dup">⧉ 복제</button><button class="btn sm" data-c="del">🗑 삭제</button>
+          <button class="btn sm" data-c="reset">↺ 기본 24종 복원</button></div>
+        <p class="hint" data-c="msg">고친 내용은 💾 저장을 눌러야 프리셋에 남습니다. 저장 안 해도 ▶ 송출은 지금 고친 대로 나갑니다. ③ 스타일은 「강조 뒷부분」이 빨강, ②는 파랑으로 나옵니다.</p>
+      </div>
+    </div></div>`;
+  const q=s=>mount.querySelector(`[data-c="${s}"]`),list=()=>S.captions||[];
+  const msg=t=>{q('msg').textContent=t};
+  function select(id){const it=list().find(x=>x.id===id)||list()[0];P.sel=it?it.id:null;P.draft=it?{...it}:null;P.dirty=false;P.arm='';fill();grid()}
+  function fill(){const d=P.draft;q('form').style.opacity=d?1:.4;if(!d)return;
+    ['subTag','part1','part2','cat'].forEach(k=>{const el=q('f:'+k);if(el)el.value=d[k]||''});
+    mount.querySelectorAll('[data-c="st"]').forEach(b=>b.classList.toggle('on',b.dataset.k===capStyleOf(d)));q('save').classList.toggle('y',P.dirty);preview()}
+  function preview(){const cv=q('pv'),x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);
+    const g=x.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'#1E293B');g.addColorStop(.6,'#0F172A');g.addColorStop(1,'#090D16');x.fillStyle=g;x.fillRect(0,0,cv.width,cv.height);
+    if(P.draft){x.scale(2,2);drawCaption(x,P.draft)}}
+  function grid(){const st=capStatus(),k=P.q.trim().toLowerCase();
+    q('cats').innerHTML=CAP_CATS.map(([c,l])=>{const n=c==='ALL'?list().length:list().filter(x=>x.cat===c).length;
+      return n||c==='ALL'?`<button class="btn sm${P.cat===c?' on':''}" data-c="cat" data-k="${c}">${l} <small>${n}</small></button>`:''}).join('');
+    const rows=list().filter(x=>(P.cat==='ALL'||x.cat===P.cat)&&(!k||`${x.subTag} ${x.part1} ${x.part2} ${x.id}`.toLowerCase().includes(k)));
+    q('grid').innerHTML=rows.map(x=>{const S2=CAP_STYLES[capStyleOf(x)],t=capText(x);
+      return `<div class="capcard${x.id===P.sel?' on':''}${st.on&&st.id===x.id?' live':''}" data-c="pick" data-id="${esc(x.id)}" style="--a:${S2.dot}" title="${esc(S2.n)}">
+        <div class="capt"><b>${esc(t.sub||S2.n)}</b><span>${esc(t.p1)}${t.p2?` <em>${esc(t.p2)}</em>`:''}</span></div>
+        <button class="btn sm g" data-c="go" data-id="${esc(x.id)}" title="바로 송출">▶</button></div>`}).join('')||'<p class="hint">찾는 자막이 없습니다.</p>'}
+  function status(){const st=capStatus(),el=q('stat');el.textContent=st.txt;el.classList.toggle('live',st.on);
+    const key=st.on+':'+(st.id||'');if(key!==P.liveKey){P.liveKey=key;mount.querySelectorAll('.capcard').forEach(c=>c.classList.toggle('live',st.on&&c.dataset.id===st.id))}}
+  const hasText=d=>d&&(String(d.part1||'').trim()||String(d.part2||'').trim());
+  function save(){const d=P.draft;if(!d)return;if(!hasText(d))return msg('앞부분이나 뒷부분 문구를 입력하세요.');
+    const arr=list().slice(),i=arr.findIndex(x=>x.id===d.id);if(i>=0)arr[i]={...d};else arr.push({...d});S.captions=arr;P.dirty=false;commit(true);P.sig='';fill();grid();msg('💾 저장했습니다. 휴대폰·다른 화면에도 반영됩니다.')}
+  function add(base,after){const it={...base,id:'MY-'+uid().slice(0,5).toUpperCase()};const arr=list().slice(),i=arr.findIndex(x=>x.id===after);
+    arr.splice(i>=0?i+1:arr.length,0,it);S.captions=arr;commit(true);P.sig='';select(it.id);return it}
+  function send(it){if(!hasText(it))return msg('앞부분이나 뒷부분 문구를 입력하세요.');capShow(it,P.pref.dur,P.pref.pos);status()}
+  mount.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+    if(c==='go'){e.stopPropagation();const it=list().find(x=>x.id===b.dataset.id);if(it){if(P.sel!==it.id&&!P.dirty)select(it.id);send(it)}return}
+    if(c==='pick'){if(P.dirty&&P.sel!==b.dataset.id&&P.arm!=='pick:'+b.dataset.id){P.arm='pick:'+b.dataset.id;return msg('⚠ 저장하지 않은 수정이 있습니다. 다른 자막을 한 번 더 누르면 수정 내용을 버리고 이동합니다.')}
+      return select(b.dataset.id)}
+    if(c==='cat'){P.cat=b.dataset.k;return grid()}
+    if(c==='st'&&P.draft){P.draft.style=b.dataset.k;P.dirty=true;return fill()}
+    if(c==='send')return send(P.draft);
+    if(c==='hide')return capHide();
+    if(c==='save')return save();
+    if(c==='new'){P.cat='ALL';return add({cat:'MY',style:'fireTwoTone',subTag:'승부처',part1:'직접 입력하는',part2:'예능 자막!'},P.sel)}
+    if(c==='dup'&&P.draft)return add({...P.draft},P.sel);
+    if(c==='del'&&P.sel){if(P.arm!=='del'){P.arm='del';return msg('🗑 한 번 더 누르면 이 자막을 삭제합니다.')}
+      const arr=list(),i=arr.findIndex(x=>x.id===P.sel);S.captions=arr.filter(x=>x.id!==P.sel);commit(true);P.sig='';const nx=S.captions[Math.min(i,S.captions.length-1)];select(nx&&nx.id);return msg('삭제했습니다.')}
+    if(c==='reset'){if(P.arm!=='reset'){P.arm='reset';return msg('↺ 한 번 더 누르면 직접 만든 자막·수정 내용이 모두 지워지고 기본 24종으로 돌아갑니다.')}
+      S.captions=capDefaults();commit(true);P.sig='';P.cat='ALL';select(S.captions[0].id);return msg('기본 24종으로 복원했습니다.')}});
+  mount.addEventListener('input',e=>{const c=e.target.dataset.c;if(!c)return;
+    if(c==='q'){P.q=e.target.value;return grid()}
+    if(c.startsWith('f:')&&P.draft){P.draft[c.slice(2)]=e.target.value;P.dirty=true;P.arm='';q('save').classList.add('y');preview()}});
+  mount.addEventListener('change',e=>{const c=e.target.dataset.c;if(c==='dur'||c==='pos'){P.pref[c]=c==='dur'?+e.target.value:e.target.value;capSavePref(P.pref)}});
+  mount.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send(P.draft)}
+    else if(e.key==='Escape'){e.preventDefault();capHide()}});
+  const api={preview,refresh(){const sig=JSON.stringify(list());if(sig!==P.sig){P.sig=sig;
+      if(!P.sel||!list().some(x=>x.id===P.sel))select(list()[0]&&list()[0].id);
+      else if(!P.dirty){P.draft={...list().find(x=>x.id===P.sel)};fill();grid()}else grid()}
+    status()}};
+  setInterval(status,500);capPanels.push(api);api.refresh();return api}
+
+/* =========================================================
+   사이트 암호 상태 · 열쇠 링크 (휴대폰 QR·OBS 주소에 붙임)
+   ========================================================= */
+const AUTH={enabled:false,authed:true,key:'',loaded:false};
+const linkBase=()=>location.origin+location.pathname;
+const keyed=hash=>linkBase()+(AUTH.key?'?key='+AUTH.key:'')+'#'+hash;
+if(/^https?:$/.test(location.protocol))fetch('/__auth/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;Object.assign(AUTH,j,{loaded:true});
+  setTimeout(()=>{try{renderUI()}catch(e){}},0)}).catch(()=>{});
+async function siteLogout(){try{await fetch('/__auth/logout',{method:'POST'})}catch(e){}location.reload()}
+
+/* =========================================================
+   설정 저장·불러오기 — 팀·선수·라인업 / 경기 설정 / 예능 자막 / 스튜디오(카메라·장면·화질)
+   스트림 키는 절대 서버·파일에 넣지 않음
+   ========================================================= */
+function settingsBundle(){let st={};try{st=JSON.parse(localStorage.getItem('bbcast-studio2')||'{}')}catch(e){}
+  delete st.key;return{app:'bbcast',v:1,savedAt:Date.now(),teams:S.teams,settings:S.settings,captions:S.captions,studio:st}}
+function applyBundle(b,parts){if(!b||b.app!=='bbcast')throw new Error('야구 중계 설정 파일이 아닙니다');
+  if(parts.teams&&b.teams)S.teams=b.teams;
+  if(parts.settings&&b.settings)S.settings={...S.settings,...b.settings,date:S.settings.date};
+  if(parts.captions&&Array.isArray(b.captions)&&b.captions.length){S.captions=b.captions;capMigrate(S)}
+  if(parts.studio&&b.studio&&typeof b.studio==='object'){let cur={};try{cur=JSON.parse(localStorage.getItem('bbcast-studio2')||'{}')}catch(e){}
+    const ns={...b.studio,key:cur.key||'',saveKey:cur.saveKey!==undefined?cur.saveKey:true};try{localStorage.setItem('bbcast-studio2',JSON.stringify(ns))}catch(e){}}
+  commit()}
+const STUDIO_SET=[];let SET_FLASH=null;// 불러온 뒤 화면이 다시 그려져도 결과 문구 유지
+const fmtTime=t=>t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+function makeSettingsPanel(mount,o={}){
+  const P={at:0,busy:false};
+  mount.innerHTML=`<div class="setp">
+    <p class="hint" style="margin:0 0 8px">저장 항목: <b>팀·선수·라인업</b> · <b>경기 설정</b>(대회명·구장·테마 등) · <b>예능 자막</b> · <b>방송 스튜디오</b>(카메라 이름·장치·장면·전환·화질·송출 서버). 🔑 스트림 키는 저장하지 않습니다.</p>
+    <div class="row" data-s="parts" style="font-size:13px;gap:14px;margin-bottom:10px">
+      ${[['teams','팀·선수·라인업'],['settings','경기 설정'],['captions','예능 자막'],['studio','스튜디오']].map(([k,l])=>`<label><input type="checkbox" data-p="${k}" checked> ${l}</label>`).join('')}</div>
+    <div class="grid g2">
+      <button class="btn b" data-s="up">☁ 서버에 저장</button><button class="btn" data-s="down">☁ 서버에서 불러오기</button>
+      <button class="btn" data-s="file">📁 파일로 저장</button><button class="btn" data-s="open">📁 파일 불러오기</button></div>
+    <input type="file" accept=".json,application/json" data-s="fin" hidden>
+    <p class="hint" data-s="msg" style="margin:8px 0 0"></p></div>`;
+  const q=s=>mount.querySelector(`[data-s="${s}"]`),msg=t=>{q('msg').textContent=t};
+  const parts=()=>Object.fromEntries([...mount.querySelectorAll('[data-p]')].map(c=>[c.dataset.p,c.checked]));
+  const serverOk=()=>AUTH.enabled&&AUTH.authed;
+  function status(){['up','down'].forEach(k=>q(k).disabled=!serverOk());
+    if(!/^https?:$/.test(location.protocol))return msg('서버 저장은 배포된 사이트(https://…workers.dev)에서만 됩니다. 파일 저장은 지금도 됩니다.');
+    if(!AUTH.loaded)return msg('확인 중…');
+    if(!AUTH.enabled)return msg('☁ 서버 저장은 사이트 암호를 설정하면 쓸 수 있습니다(아래 「🔒 사이트 암호」 참고). 📁 파일 저장은 지금도 됩니다.');
+    if(SET_FLASH&&Date.now()-SET_FLASH.at<10000)return msg(SET_FLASH.t);
+    msg(P.at?`☁ 서버에 마지막으로 저장: ${fmtTime(P.at)}`:'☁ 서버에 저장된 설정이 아직 없습니다.')}
+  async function peek(){if(!serverOk())return status();try{const r=await fetch('/__settings',{cache:'no-store'});const j=await r.json();P.at=j.at||0}catch(e){}status()}
+  function done(text){SET_FLASH={t:text,at:Date.now()};msg(text);if(parts().studio&&o.onStudio)o.onStudio()}
+  function load(b,from){const p=parts();if(!Object.values(p).some(Boolean))return msg('불러올 항목을 하나 이상 고르세요.');
+    if(p.teams&&S.game.started&&!confirm('경기가 진행 중입니다. 팀·선수 명단을 바꾸면 지금 기록과 맞지 않을 수 있습니다. 그래도 불러올까요?'))return;
+    if(!confirm(`${from}의 설정으로 바꿀까요? (지금 설정은 덮어씁니다)`))return;
+    try{applyBundle(b,p);done(`✅ ${from}에서 불러왔습니다 (저장 시각 ${fmtTime(b.savedAt)})`)}catch(e){msg('⚠ '+e.message)}}
+  mount.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b||P.busy)return;const k=b.dataset.s;
+    if(k==='file'){const blob=new Blob([JSON.stringify(settingsBundle(),null,1)],{type:'application/json'}),a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download=`야구중계-설정-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return msg('📁 설정 파일을 내려받았습니다.')}
+    if(k==='open')return q('fin').click();
+    if(k==='up'){P.busy=true;msg('저장 중…');try{const r=await fetch('/__settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(settingsBundle())});
+        const j=await r.json();if(!j.ok)throw new Error(j.msg||'저장 실패');P.at=j.at;msg(`✅ 서버에 저장했습니다 (${fmtTime(j.at)}). 다른 노트북에서도 불러올 수 있습니다.`)}catch(x){msg('⚠ '+x.message)}P.busy=false;return}
+    if(k==='down'){P.busy=true;msg('불러오는 중…');try{const r=await fetch('/__settings',{cache:'no-store'});const j=await r.json();P.busy=false;
+        if(!j.data)return msg('서버에 저장된 설정이 없습니다.');load(j.data,'서버')}catch(x){P.busy=false;msg('⚠ '+x.message)}return}});
+  q('fin').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>load(JSON.parse(t),'파일')).catch(x=>msg('⚠ 파일을 읽지 못했습니다: '+x.message));e.target.value=''});
+  const api={refresh(){if(AUTH.loaded&&!P.peeked){P.peeked=true;peek()}else status()}};api.refresh();return api}
+function authPanelHTML(){
+  if(!/^https?:$/.test(location.protocol))return '<p class="hint">파일로 연 상태에서는 사이트 암호가 적용되지 않습니다.</p>';
+  if(!AUTH.loaded)return '<p class="hint">확인 중…</p>';
+  if(AUTH.enabled)return `<p style="margin:0 0 8px">🔒 <b>잠금 켜짐</b> — 암호를 아는 기기만 열 수 있습니다. 이 기기는 로그인돼 있습니다(1년 유지).</p>
+    <p class="hint">휴대폰 QR·OBS 주소에는 <b>열쇠</b>가 붙어 있어 암호 없이 바로 열립니다. 이 주소는 다른 사람에게 보내지 마세요. 암호를 바꾸면 예전 열쇠 주소는 모두 막힙니다.</p>
+    <button class="btn sm" data-act="logout">이 기기에서 로그아웃</button>`;
+  return `<p style="margin:0 0 8px">🔓 <b>잠금 꺼짐</b> — 주소를 아는 누구나 이 사이트를 열 수 있습니다.</p>
+    <p class="hint">켜는 법: Cloudflare 대시보드 → Workers 및 Pages → <b>baseball-live</b> → 설정 → 변수 및 비밀 → 추가 → 유형 <b>비밀(Secret)</b>, 이름 <code>SITE_PASSWORD</code>, 값에 암호 입력 → 배포. 암호는 코드·GitHub에 넣지 않습니다.</p>`}
 function defaults(){return{
   gameId:uid(),
   settings:{title:'2026 리그 경기',date:today(),venue:'',innings:7,theme:'dark',pos:'tl',autoChange:true,autoBreak:true},
   teams:{away:newTeam('원정','AWAY','#c8102e'),home:newTeam('홈','HOME','#1d4ed8')},
-  view:{scene:'pre',showBatter:true,showLine:false,showTicker:false,showEv:true,ticker:'',ev:null},
+  view:{scene:'pre',showBatter:true,showLine:false,showTicker:false,showEv:true,ticker:'',ev:null,cap:{on:false,item:null,ts:0,dur:5,pos:'low'}},
   game:{started:false,ended:false,inning:1,half:'top',balls:0,strikes:0,outs:0,bases:[null,null,null],
     line:{away:[0],home:[]},hits:{away:0,home:0},errors:{away:0,home:0},bi:{away:0,home:0}},
-  stats:{},pstats:{},plays:[],subs:[]
+  stats:{},pstats:{},plays:[],subs:[],captions:capDefaults()
 };}
 function merge(d,s){if(Array.isArray(d))return Array.isArray(s)?s:d;
   if(d&&typeof d==='object'){const o={...d};if(s&&typeof s==='object')for(const k in s)o[k]=k in d?merge(d[k],s[k]):s[k];return o}
   return s===undefined?d:s}
-function load(){try{const r=localStorage.getItem(KEY);if(r)return merge(defaults(),JSON.parse(r))}catch(e){}return defaults()}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return capMigrate(merge(defaults(),JSON.parse(r)))}catch(e){}return defaults()}
 let S=load();
 
 /* ---------- helpers ---------- */
@@ -478,7 +818,7 @@ function ovHTML(){
   }
   return h+ticker;
 }
-function stageHTML(video){return `<div class="viewport" id="vp"><div class="stage" id="stage">${video?'<video id="cam" autoplay muted playsinline></video>':''}<div id="ov"></div><div id="evb"></div></div></div>`}
+function stageHTML(video){return `<div class="viewport" id="vp"><div class="stage" id="stage">${video?'<video id="cam" autoplay muted playsinline></video>':''}<div id="ov"></div><div id="capb"></div><div id="evb"></div></div></div>`}
 function fit(){const vp=document.getElementById('vp'),sg=document.getElementById('stage');if(!vp||!vp.clientWidth)return;
   const s=Math.min(vp.clientWidth/1920,vp.clientHeight/1080);sg.style.transform=`scale(${s})`;
   sg.style.left=(vp.clientWidth-1920*s)/2+'px';sg.style.top=(vp.clientHeight-1080*s)/2+'px'}
@@ -488,7 +828,7 @@ function renderEv(){const ev=S.view.ev,box=document.getElementById('evb');if(!bo
   if(S.view.showEv&&ev&&ev.ts!==lastEv&&Math.abs(Date.now()-ev.ts)<20000){lastEv=ev.ts;
     box.innerHTML=`<div class="evb"><div class="t">${esc(ev.text)}</div>${ev.sub?`<br><div class="s">${esc(ev.sub)}</div>`:''}</div>`;
     clearTimeout(evT);evT=setTimeout(()=>box.innerHTML='',4500)}}
-function renderOv(){const sg=document.getElementById('stage');if(!sg)return;sg.dataset.theme=S.settings.theme;document.getElementById('ov').innerHTML=ovHTML();renderEv()}
+function renderOv(){const sg=document.getElementById('stage');if(!sg)return;sg.dataset.theme=S.settings.theme;document.getElementById('ov').innerHTML=ovHTML();renderEv();renderCap()}
 
 /* =========================================================
    RECEIVER (overlay / stage)
@@ -497,7 +837,7 @@ if(MODE==='overlay'||MODE==='stage'){
   document.body.className='mode-'+MODE;
   document.getElementById('app').innerHTML=(MODE==='stage'?`<div class="stbar"><b>📷 카메라</b><select id="dev"></select><label><input type="checkbox" id="mir"> 좌우반전</label><button id="fs">전체화면</button><span style="opacity:.7">마우스를 치우면 이 바는 사라집니다</span></div>`:'')+stageHTML(MODE==='stage');
   let last='';
-  const receive=ns=>{if(!ns)return;const j=JSON.stringify(ns);if(j===last)return;last=j;S=merge(defaults(),ns);renderOv()};
+  const receive=ns=>{if(!ns||(ns.rev||0)<(S.rev||0))return;const j=JSON.stringify(ns);if(j===last)return;last=j;S=merge(defaults(),ns);renderOv()};
   if(bc)bc.onmessage=e=>receive(e.data);
   addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)receive(JSON.parse(e.newValue))});
   addEventListener('message',e=>{if(e.data&&e.data.type==='state')receive(e.data.S)});
@@ -599,13 +939,13 @@ function localSync(){const j=JSON.stringify(S);lastJ=j;try{localStorage.setItem(
   bc&&bc.postMessage(S);popups=popups.filter(w=>w&&!w.closed);popups.forEach(w=>{try{w.postMessage({type:'state',S},'*')}catch(e){}})}
 function broadcast(){localSync();netPush()}
 let renderUI=()=>{};
-function commit(soft){broadcast();renderOv();if(!soft)renderUI()}
+function commit(soft){S.rev=Math.max((S.rev||0)+1,Date.now());broadcast();renderOv();if(!soft)renderUI()}
 // 경기방(fromRoom) 또는 같은 브라우저의 다른 창(컨트롤·스튜디오)에서 들어온 상태 반영
-function applyIncoming(s,fromRoom){const j=JSON.stringify(s);if(j===lastJ)return;
+function applyIncoming(s,fromRoom){if((s.rev||0)<(S.rev||0))return;const j=JSON.stringify(s);if(j===lastJ)return;
   S=merge(defaults(),s);if(fromRoom)localSync();else{lastJ=j;try{localStorage.setItem(KEY,j)}catch(e){}}
   renderOv();if(S.game.ended)saveArchive(true);
   const ae=document.activeElement,dlgOpen=document.querySelector('dialog[open]');
-  if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!dlgOpen)return;renderUI()}
+  if(MODE!=='studio'&&MODE!=='m'&&ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!dlgOpen)return;renderUI()}
 function applyRemote(s){applyIncoming(s,true)}
 if(bc)bc.onmessage=e=>{if(e.data&&e.data.game)applyIncoming(e.data,false)};
 addEventListener('message',e=>{if(e.data&&e.data.type==='hello'&&e.source){if(!popups.includes(e.source))popups.push(e.source);e.source.postMessage({type:'state',S},'*')}});
@@ -663,7 +1003,7 @@ const CTH={dark:{bg:'rgba(11,18,32,.93)',bg2:'rgba(255,255,255,.08)',fg:'#fff',m
   green:{bg:'rgba(6,46,30,.93)',bg2:'rgba(255,255,255,.09)',fg:'#fff',mu:'rgba(255,255,255,.4)',ln:'rgba(255,255,255,.14)',ac:'#f97316',af:'#fff'}};
 const CFONT="Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
 function makeCanvasGfx(){
-  const R={init:false,prev:{},flash:{away:0,home:0},lastEv:null,evAt:0,evData:null};
+  const R={init:false,prev:{},flash:{away:0,home:0},lastEv:null,evAt:0,evData:null,capTs:null,capAt:-1,capItem:null,capOff:null};
   return function draw(ctx,now){
     const {game:g,settings:st0,view:v,teams}=S,A=teams.away,H=teams.home,T=CTH[st0.theme]||CTH.dark;
     const rA=tot(g.line.away),rH=tot(g.line.home);
@@ -756,6 +1096,18 @@ function makeCanvasGfx(){
       for(let k=0;k<3;k++){const i=(g.bi[bat]+k)%n,s=Tm.lineup[i],yy=y+58+k*52;ctx.fillStyle=T.ln;ctx.fillRect(960-w/2+30,yy,w-60,1);
         const nm=`${i+1}번 ${pn(s.pid)}`;tx(nm,960-w/2+30,yy+27,28,800,T.fg);tx(`${PK[s.pos]||s.pos} · ${todayLine(s.pid).split('  ·  ')[0]}`,960-w/2+40+W(nm,28),yy+29,20,600,T.mu,'left',w-120-W(nm,28))}
     }
+    function caption(){// 예능 자막 — HTML 오버레이와 같은 drawCaption 사용
+      const c=v.cap;
+      if(c&&c.on&&c.item){if(c.ts!==R.capTs){R.capTs=c.ts;R.capItem=c.item;R.capOff=null;R.capAt=capStale(c)?-1:now}}
+      else{if(c)R.capTs=c.ts;if(R.capAt>=0&&R.capOff===null)R.capOff=now}
+      if(R.capAt<0||!R.capItem)return;
+      const e=now-R.capAt,dur=c&&c.dur>0?c.dur*1000:0;let a=1;
+      if(dur){const left=dur-e;if(left<=0){R.capAt=-1;return}a=Math.min(1,left/300)}
+      if(R.capOff!==null){const o=now-R.capOff;if(o>=300){R.capAt=-1;R.capOff=null;return}a=Math.min(a,1-o/300)}
+      const f=capFrame(v,st0),A=capAnim(capAnimOf(R.capItem),e);
+      ctx.save();ctx.globalAlpha=a*A.a;if(A.b!==1)ctx.filter=`brightness(${A.b})`;ctx.translate(f.x,f.y);ctx.scale(f.k,f.k);ctx.translate(CAP_W/2+A.dx,CAP_H/2+A.dy);ctx.scale(A.s,A.s);ctx.translate(-CAP_W/2,-CAP_H/2);
+      drawCaption(ctx,R.capItem);ctx.restore();
+    }
     function evBanner(){
       const p=(now-R.evAt)/4500,ev=R.evData;if(!ev)return;
       const s=p<.08?.6+.46*(p/.08):p<.14?1.06-.06*((p-.08)/.06):1,a=p<.08?p/.08:p>.85?Math.max(0,(1-p)/.15):1;
@@ -768,6 +1120,7 @@ function makeCanvasGfx(){
     else if(v.scene==='final')card(true);
     else{bug();if(v.scene==='break')brk();else{if(v.showLine)lineTbl(st0.pos==='tr'?40:1880,40,true,st0.pos==='tr'?'left':'right');if(v.showBatter&&st0.pos!=='bl')batter()}}
     if(tickerOn)ticker();
+    caption();
     if(R.evAt&&now-R.evAt<4500)evBanner();
   };
 }
@@ -785,17 +1138,18 @@ if(MODE==='studio'){
   const TRANS={cut:'✂ 컷',fade:'◐ 디졸브',wipe:'▶ 와이프',stinger:'⚾ 스팅어'};
   const SKEYS=['q','w','e','r','a','s','d','f','z','x','c','v'];
   const DEF_CAMS=()=>[
-    {id:'c1',name:'R5 메인',dev:'',res:1080,zoom:1,px:0,py:0,mirror:false,flip:false,hint:'canon|eos|cam ?link|elgato|avermedia|usb video|capture|hdmi|uvc|ezcap|ugreen|magewell'},
-    {id:'c2',name:'고프로 전경',dev:'',res:1080,zoom:1,px:0,py:0,mirror:false,flip:false,hint:'gopro'},
-    {id:'c3',name:'아이폰 이동',dev:'',res:720,zoom:1,px:0,py:0,mirror:false,flip:false,hint:'camo|ivcam|e2esoft|iphone|reincubate|epoccam|droidcam'},
-    {id:'c4',name:'예비 카메라',dev:'none',res:720,zoom:1,px:0,py:0,mirror:false,flip:false,hint:''}];
+    {id:'c1',name:'CAM 1',dev:'',res:1080,zoom:1,px:0,py:0,mirror:false,flip:false},
+    {id:'c2',name:'CAM 2',dev:'',res:1080,zoom:1,px:0,py:0,mirror:false,flip:false},
+    {id:'c3',name:'CAM 3',dev:'',res:1080,zoom:1,px:0,py:0,mirror:false,flip:false},
+    {id:'c4',name:'CAM 4',dev:'none',res:1080,zoom:1,px:0,py:0,mirror:false,flip:false},
+    {id:'c5',name:'CAM 5',dev:'none',res:1080,zoom:1,px:0,py:0,mirror:false,flip:false}];
   const DEF_SCENES=()=>[
     {id:'s1',name:'경기 전 대기',cam:'c2',pip:'',gfx:'pre',bat:false,line:false},
-    {id:'s2',name:'투구 (메인)',cam:'c1',pip:'',gfx:'live',bat:true,line:false,def:true},
-    {id:'s3',name:'전경',cam:'c2',pip:'',gfx:'live',bat:false,line:false},
-    {id:'s4',name:'메인 + 전경 PIP',cam:'c1',pip:'c2',gfx:'live',bat:true,line:false},
+    {id:'s2',name:'CAM 1 (기본)',cam:'c1',pip:'',gfx:'live',bat:true,line:false,def:true},
+    {id:'s3',name:'CAM 2',cam:'c2',pip:'',gfx:'live',bat:false,line:false},
+    {id:'s4',name:'CAM 1 + CAM 2 작은 화면',cam:'c1',pip:'c2',gfx:'live',bat:true,line:false},
     {id:'s5',name:'공수교대',cam:'c2',pip:'',gfx:'break',bat:false,line:false},
-    {id:'s6',name:'이동 카메라',cam:'c3',pip:'',gfx:'live',bat:false,line:false},
+    {id:'s6',name:'CAM 3',cam:'c3',pip:'',gfx:'live',bat:false,line:false},
     {id:'s7',name:'잠시 대기 화면',cam:'slate',pip:'',gfx:'live',bat:false,line:true},
     {id:'s8',name:'경기 종료',cam:'c2',pip:'',gfx:'final',bat:false,line:false}];
   const old=JSON.parse(localStorage.getItem('bbcast-studio')||'{}');
@@ -804,13 +1158,18 @@ if(MODE==='studio'){
     {cams:DEF_CAMS(),scenes:DEF_SCENES(),trans:'fade',ms:600,mode:'direct',autoFollow:true,autoWide:false,wideCam:'c2',wideSec:4,failover:true},
     JSON.parse(localStorage.getItem('bbcast-studio2')||'{}'));
   if(!isFinite(+CFG.gain))CFG.gain=1;
+  // 이전 버전에서 미리 적혀 있던 카메라·장면 이름은 한 번만 기본값(CAM 1~5)으로 바꿈
+  if((CFG.namesV||0)<2){const DC=DEF_CAMS(),DS=DEF_SCENES();
+    CFG.cams.forEach(c=>{if(/^c[1-5]$/.test(c.id))c.name='CAM '+c.id.slice(1);delete c.hint});
+    CFG.scenes.forEach(x=>{const d=DS.find(y=>y.id===x.id);if(d)x.name=d.name});CFG.namesV=2}
+  DEF_CAMS().forEach(d=>{if(!CFG.cams.find(c=>c.id===d.id))CFG.cams.push(d)});
   CFG.server=CFG.server||SERVERS[0][0];CFG.preset=PRESETS[CFG.preset]?CFG.preset:'1080p30';CFG.vb=CFG.vb||8000;CFG.ab=CFG.ab||128;CFG.enc=CFG.enc||'x264';
   const saveCfg=()=>{const c=JSON.parse(JSON.stringify(CFG));if(!c.saveKey)c.key='';localStorage.setItem('bbcast-studio2',JSON.stringify(c))};
   const camOf=id=>CFG.cams.find(c=>c.id===id);
   const camName=id=>id==='slate'?'대기 화면':id?((camOf(id)||{}).name||id):'없음';
 
   document.getElementById('app').innerHTML=`
-  <div class="c-head"><h1>🎬 방송 스튜디오</h1><span class="hint">카메라 4대 · 장면 전환 · 유튜브 직접 송출</span><span class="sp"></span>
+  <div class="c-head"><h1>🎬 방송 스튜디오</h1><span class="hint">카메라 5대 · 장면 전환 · 유튜브 직접 송출</span><span class="sp"></span>
     <span id="hlp" class="net"></span><span id="net" class="net"></span><button class="btn" id="openCtl">🎛 기록 컨트롤 열기</button></div>
   <div class="studio">
     <section>
@@ -826,21 +1185,22 @@ if(MODE==='studio'){
           <div class="row" id="modeBtns"></div>
           <button class="btn g" id="takeBtn">▶ 전환 <kbd>Space</kbd></button>
         </div></div>
-      <div class="panel"><h3>카메라 <span class="hint" style="font-weight:600">클릭 또는 1·2·3·4 키 = 카메라만 바꾸기 (그래픽 유지)</span></h3><div class="tiles" id="tiles"></div></div>
+      <div class="panel"><h3>카메라 <span class="hint" style="font-weight:600">클릭 또는 1~5 키 = 카메라만 바꾸기 (그래픽 유지)</span></h3><div class="tiles" id="tiles"></div></div>
       <div class="panel"><h3>중계 그래픽</h3><div class="grid g4" id="gfxScenes"></div><div class="row" id="togs" style="margin-top:8px"></div>
         <input id="ticker" placeholder="하단 자막 내용 (입력 후 '하단 자막' 켜기)" style="width:100%;margin-top:8px"></div>
+      <div class="panel"><h3>💬 예능 자막 <span class="hint" style="font-weight:600">카드의 ▶ = 바로 송출 · Esc = 내리기 · 카드를 누르면 오른쪽에서 문구·디자인 스타일 수정</span></h3><div id="capMount"></div></div>
     </section>
     <section class="side">
       <div class="panel golive"><button class="btn" id="goBtn">🔴 방송 시작</button><div class="hint" id="goMsg"></div></div>
       <details class="panel" open><summary>① 카메라 연결 <span class="sp"></span></summary>
         <div class="row" style="margin:8px 0"><button class="btn sm" id="camAuto">🔍 자동 찾기</button><button class="btn sm" id="camRefresh">↻ 장치 새로고침</button></div>
         <div id="camCfg"></div>
-        <p class="hint">캡처카드(R5)·GoPro Webcam·Camo/iVCam(아이폰)이 실행·연결돼 있어야 목록에 보입니다. 한 장치는 한 프로그램에서만 열 수 있으니 다른 카메라 앱은 닫으세요.</p></details>
+        <p class="hint">캡처카드·웹캠·카메라 앱이 실행·연결돼 있어야 목록에 보입니다. 한 장치는 한 프로그램에서만 열 수 있으니 다른 카메라 앱은 닫으세요.<br>카메라 없이 시험하려면 장치에서 <b>🧪 테스트 화면</b> 또는 <b>🎞 테스트 영상 파일</b>을 고르세요.</p></details>
       <details class="panel"><summary>② 장면 편집</summary><div id="sceneCfg"></div>
         <div class="row" style="margin-top:8px"><button class="btn sm" id="scAdd">＋ 장면 추가</button><button class="btn sm" id="scReset">기본값으로</button></div></details>
       <details class="panel"><summary>③ 자동 연출</summary>
         <label class="chk"><input type="checkbox" id="autoFollow"> 그래픽 장면 연동 — 공수교대·경기 전·종료가 되면 해당 장면으로 자동 전환, 첫 투구 시 기본 장면 복귀</label>
-        <label class="chk"><input type="checkbox" id="autoWide"> 타구 후 전경 — 안타·아웃 등 결과 입력 시 <select id="wideCam"></select> 로 <input type="number" id="wideSec" min="2" max="15" style="width:56px">초 → 원래 화면 복귀</label>
+        <label class="chk"><input type="checkbox" id="autoWide"> 타구 후 넓은 화면 — 안타·아웃 등 결과 입력 시 <select id="wideCam"></select> 로 <input type="number" id="wideSec" min="2" max="15" style="width:56px">초 → 원래 화면 복귀</label>
         <label class="chk"><input type="checkbox" id="failover"> 장애 자동 전환 — 송출 중인 카메라 신호가 3초 이상 끊기면 다른 카메라로 자동 전환</label></details>
       <details class="panel"><summary>④ 유튜브 연결</summary>
         <label class="f">서버<select id="srv">${SERVERS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
@@ -857,10 +1217,11 @@ if(MODE==='studio'){
         <label class="f">마이크 / 오디오 입력<select id="mic"></select></label>
         <div class="row" style="margin-top:8px"><label class="f" style="flex:1">볼륨 <input id="gain" type="range" min="0" max="3" step="0.05"></label><button class="btn sm" id="mute">🔇 음소거</button></div>
         <div class="meter"><i id="meter"></i></div>
-        <p class="hint">R5 HDMI 소리를 쓰려면 캡처카드 오디오(예: "디지털 오디오 인터페이스", "USB Video")를 고르세요.</p></details>
+        <p class="hint">카메라 HDMI 소리를 쓰려면 캡처카드 오디오(예: "디지털 오디오 인터페이스", "USB Video")를 고르세요.</p></details>
       <details class="panel"><summary>⑦ 유튜브 시청 화면 확인</summary>
         <div class="row"><input id="ytUrl" placeholder="유튜브 라이브 주소 (https://youtube.com/live/…)" style="flex:1"><button class="btn" id="ytGo">보기</button></div><div id="ytBox"></div>
-        <p class="hint">실제 방송은 10~20초 늦게 보입니다.</p></details>
+        <p class="hint">실제 방송은 10~20초 늦게 보입니다.<br><b>송출 테스트 방법:</b> CAM 슬롯을 테스트 화면/영상 파일로 지정 → 유튜브에서 공개 범위 "일부 공개"로 라이브 생성 → 스트림 키 입력 후 방송 시작 → 이 칸에 방송 링크를 넣어 시청자 화면 확인.</p></details>
+      <details class="panel"><summary>⑧ 설정 저장·불러오기</summary><div id="setMount" style="margin-top:8px"></div></details>
       <div class="panel hint" id="helpBox"></div>
     </section>
   </div><div class="toast" id="toast"></div>`;
@@ -873,16 +1234,23 @@ if(MODE==='studio'){
   async function unlockLabels(){try{const s=await navigator.mediaDevices.getUserMedia({video:true,audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){try{const s=await navigator.mediaDevices.getUserMedia({video:true});s.getTracks().forEach(t=>t.stop())}catch(x){}}}
   async function refreshDevs(){devs=await navigator.mediaDevices.enumerateDevices();renderCamCfg();fillMic()}
   function autoAssign(force){const vids=devs.filter(d=>d.kind==='videoinput'),used=new Set();
-    if(!force)CFG.cams.forEach(c=>{if(!c.dev||c.dev==='none')return;
+    if(!force)CFG.cams.forEach(c=>{if(!c.dev||c.dev==='none'||isTestSrc(c.dev))return;
       if(!vids.some(d=>d.deviceId===c.dev)){const m=c.devLabel&&vids.find(d=>d.label===c.devLabel&&!used.has(d.deviceId));c.dev=m?m.deviceId:''}
       if(c.dev)used.add(c.dev)});
-    CFG.cams.forEach(c=>{if(!force&&c.dev&&(c.dev==='none'||used.has(c.dev)))return;if(!c.hint){if(force)c.dev='none';return}
-      const re=new RegExp(c.hint,'i'),m=vids.find(d=>!used.has(d.deviceId)&&re.test(d.label)&&!(c.id==='c1'&&/gopro|camo|ivcam|e2esoft/i.test(d.label)));
+    // 연결된 카메라를 CAM 1부터 차례로 배정 (가상 카메라 제외, 노트북 내장 카메라는 맨 뒤)
+    const isBuiltin=d=>/integrated|built-?in|facetime|hd webcam|front|내장/i.test(d.label);
+    const order=vids.filter(d=>!/obs virtual|virtual cam/i.test(d.label)).sort((a,b)=>isBuiltin(a)-isBuiltin(b));
+    CFG.cams.forEach(c=>{if(isTestSrc(c.dev))return;if(!force&&c.dev&&(c.dev==='none'||used.has(c.dev)))return;
+      const m=order.find(d=>!used.has(d.deviceId));
       if(m){c.dev=m.deviceId;used.add(m.deviceId)}else c.dev=force?'none':c.dev||'none'});
-    const c1=camOf('c1');if(c1&&(c1.dev===''||c1.dev==='none')){const f=vids.find(d=>!used.has(d.deviceId));if(f){c1.dev=f.deviceId;used.add(f.deviceId)}}
     saveCfg()}
-  async function openCam(c){const r=RT[c.id];if(r.stream){r.stream.getTracks().forEach(t=>t.stop());r.stream=null}r.video.srcObject=null;r.w=r.h=0;r.err='';
+  async function openCam(c){const r=RT[c.id];if(r.stream){r.stream.getTracks().forEach(t=>t.stop());r.stream=null}r.video.srcObject=null;
+    if(r.video.getAttribute('src')){r.video.removeAttribute('src');r.video.load()}delete BARS[c.id];r.w=r.h=0;r.err='';
     if(!c.dev||c.dev==='none'){r.status='off';updTiles();return}
+    if(c.dev==='test:bars'){const cv=document.createElement('canvas');cv.width=1280;cv.height=720;BARS[c.id]=cv;drawBars(c,cv,performance.now());
+      r.stream=cv.captureStream(30);r.video.srcObject=r.stream;await r.video.play().catch(()=>{});r.w=1280;r.h=720;r.status='ok';r.last=performance.now();updTiles();return}
+    if(c.dev.startsWith('file:')){const u=FILES[c.id];if(!u){r.status='err';r.err='영상 파일을 다시 선택하세요';updTiles();return}
+      r.video.src=u;r.video.loop=true;await r.video.play().catch(()=>{});r.w=r.video.videoWidth;r.h=r.video.videoHeight;r.status='ok';r.last=performance.now();updTiles();return}
     r.status='wait';updTiles();
     try{const hi=+c.res===1080;
       r.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{deviceId:{exact:c.dev},width:{ideal:hi?1920:1280},height:{ideal:hi?1080:720},frameRate:{ideal:30}}});
@@ -892,6 +1260,20 @@ if(MODE==='studio'){
     }catch(e){r.status='err';r.err=e.name==='NotReadableError'?'다른 프로그램이 사용 중':e.name==='OverconstrainedError'?'장치를 찾을 수 없음':(e.message||e.name)}
     updTiles()}
   async function openAll(){for(const c of CFG.cams)await openCam(c)}
+  /* --- 테스트 소스: 컬러바 화면 · 영상 파일 --- */
+  const BARS={},FILES={};
+  function isTestSrc(d){return /^(test:|file:)/.test(d||'')}
+  function drawBars(c,cv,now){const g=cv.getContext('2d'),W=cv.width,H=cv.height,cols=['#c0c0c0','#c0c000','#00c0c0','#00c000','#c000c0','#c00000','#0000c0'];
+    cols.forEach((col,i)=>{g.fillStyle=col;g.fillRect(i*W/7,0,W/7+1,H*.66)});
+    g.fillStyle='#101418';g.fillRect(0,H*.66,W,H*.34);
+    const t=now/1000,bx=W*.1+(W*.8)*(.5+.5*Math.sin(t*1.3)),by=H*.33+H*.18*Math.sin(t*2.1);
+    g.fillStyle='#fff';g.beginPath();g.arc(bx,by,34,0,7);g.fill();g.strokeStyle='#d33';g.lineWidth=4;g.beginPath();g.arc(bx-18,by,26,-1,1);g.stroke();g.beginPath();g.arc(bx+18,by,26,Math.PI-1,Math.PI+1);g.stroke();
+    g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.font=`900 64px ${CFONT}`;g.fillText(c.name+' · 테스트 화면',40,H*.73);
+    g.font=`700 36px ${CFONT}`;g.fillStyle='#9aa4b2';g.fillText(new Date().toLocaleTimeString('ko-KR')+'   '+(t%60).toFixed(1)+'s',40,H*.81)}
+  const fileInp=document.createElement('input');fileInp.type='file';fileInp.accept='video/*';fileInp.id='testFile';fileInp.style.display='none';document.body.appendChild(fileInp);
+  let fileFor=null;
+  fileInp.onchange=()=>{const f=fileInp.files[0],c=fileFor;fileInp.value='';if(!f||!c)return;
+    if(FILES[c.id])URL.revokeObjectURL(FILES[c.id]);FILES[c.id]=URL.createObjectURL(f);c.dev='file:'+f.name;c.devLabel='';saveCfg();renderCamCfg();openCam(c).then(publish)};
   setInterval(()=>{const vis=document.visibilityState==='visible',now=performance.now();
     CFG.cams.forEach(c=>{const r=RT[c.id];r.fps=r.frames;r.frames=0;
       if(r.status==='ok'||r.status==='frozen'){const stale=vis&&now-r.last>2000;r.status=stale?'frozen':'ok';
@@ -932,7 +1314,7 @@ if(MODE==='studio'){
     if(Math.abs(cx-960)<700){ctx.fillStyle=T.af;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 84px ${CFONT}`;ctx.fillText('⚾ '+S.settings.title,cx,520);
       ctx.font=`800 40px ${CFONT}`;ctx.fillText(`${S.teams.away.short}  ${tot(S.game.line.away)} : ${tot(S.game.line.home)}  ${S.teams.home.short}`,cx,610)}}
   let analyser=null,meterBuf=null;
-  function frame(){const W=pgm.width,H=pgm.height,now=performance.now();pctx.setTransform(1,0,0,1,0,0);
+  function frame(){const W=pgm.width,H=pgm.height,now=performance.now();for(const id in BARS)drawBars(camOf(id),BARS[id],now);pctx.setTransform(1,0,0,1,0,0);
     let p=1;if(TR){p=Math.min(1,(now-TR.start)/TR.ms);if(p>=1)TR=null}
     if(!TR)layer(PG,W,H);
     else if(TR.type==='fade'){layer(TR.from,W,H);pctx.globalAlpha=ease(p);layer(TR.to,W,H);pctx.globalAlpha=1}
@@ -976,7 +1358,7 @@ if(MODE==='studio'){
         const back={cam:PG.cam,pip:PG.pip,scene:PG.scene};go({cam:CFG.wideCam,pip:'',scene:PG.scene},{noGfx:true});wideBack=back;
         setTimeout(()=>{if(wideBack===back&&PG.cam===CFG.wideCam){go(back,{noGfx:true});wideBack=null}},(+CFG.wideSec||4)*1000)}}
     else if(S.plays.length<lastPlays)lastPlays=S.plays.length;
-    renderGfxBtns()}
+    renderGfxBtns();capPanels.forEach(p=>p.refresh());STUDIO_SET.forEach(p=>p.refresh())}
 
   /* ================= UI 렌더링 ================= */
   function renderScenes(){$('scenes').innerHTML=CFG.scenes.map((s,i)=>`<button class="scene" data-scene="${s.id}"><kbd>${(SKEYS[i]||'').toUpperCase()}</kbd><b>${esc(s.name)}</b><small>${esc(camName(s.cam))}${s.pip?' + '+esc(camName(s.pip)):''} · ${GFX[s.gfx]}</small></button>`).join('')}
@@ -1002,7 +1384,9 @@ if(MODE==='studio'){
   function renderCamCfg(){const vids=devs.filter(d=>d.kind==='videoinput');
     $('camCfg').innerHTML=CFG.cams.map((c,i)=>`<div class="camrow">
       <div class="row" style="flex-wrap:nowrap"><kbd>${i+1}</kbd><input data-cc="${i}:name" value="${esc(c.name)}" style="flex:1"><select data-cc="${i}:res"><option value="1080" ${+c.res===1080?'selected':''}>1080p</option><option value="720" ${+c.res===720?'selected':''}>720p</option></select></div>
-      <select data-cc="${i}:dev" style="width:100%;margin-top:6px"><option value="none">— 사용 안 함 —</option>${vids.map((d,k)=>`<option value="${d.deviceId}" ${d.deviceId===c.dev?'selected':''}>${esc(d.label||'카메라 '+(k+1))}</option>`).join('')}</select>
+      <select data-cc="${i}:dev" style="width:100%;margin-top:6px"><option value="none">— 사용 안 함 —</option>${vids.map((d,k)=>`<option value="${d.deviceId}" ${d.deviceId===c.dev?'selected':''}>${esc(d.label||'카메라 '+(k+1))}</option>`).join('')}
+        <option value="test:bars" ${c.dev==='test:bars'?'selected':''}>🧪 테스트 화면 (컬러바·시계)</option>
+        ${(c.dev||'').startsWith('file:')?`<option value="${esc(c.dev)}" selected>🎞 ${esc(c.dev.slice(5))}</option>`:''}<option value="test:file">🎞 테스트 영상 파일 선택…</option></select>
       <div class="grid g3" style="margin-top:6px"><label class="f">확대<input type="range" data-cc="${i}:zoom" min="1" max="3" step="0.05" value="${c.zoom}"></label>
         <label class="f">좌우 위치<input type="range" data-cc="${i}:px" min="-1" max="1" step="0.05" value="${c.px}"></label><label class="f">상하 위치<input type="range" data-cc="${i}:py" min="-1" max="1" step="0.05" value="${c.py}"></label></div>
       <div class="row" style="font-size:12px;color:#8b949e"><label><input type="checkbox" data-cc="${i}:mirror" ${c.mirror?'checked':''}> 좌우반전</label><label><input type="checkbox" data-cc="${i}:flip" ${c.flip?'checked':''}> 상하반전(거꾸로 설치)</label><button class="btn sm" data-ccreset="${i}">위치 초기화</button></div></div>`).join('');
@@ -1036,6 +1420,7 @@ if(MODE==='studio'){
     if(f==='name'){c.name=e.target.value;saveCfg();renderScenes();document.querySelectorAll('.tile .tl')[+i].innerHTML=`<kbd>${+i+1}</kbd> ${esc(c.name)}`;publish();return}
     if(['zoom','px','py'].includes(f)){c[f]=+e.target.value;saveCfg()}});
   $('camCfg').addEventListener('change',e=>{const [i,f]=(e.target.dataset.cc||'').split(':');if(!f)return;const c=CFG.cams[+i];
+    if(f==='dev'&&e.target.value==='test:file'){fileFor=c;fileInp.click();renderCamCfg();return}
     if(f==='dev'||f==='res'){c[f]=e.target.value;if(f==='dev'){const d=devs.find(x=>x.deviceId===c.dev);c.devLabel=d?d.label:''}saveCfg();openCam(c).then(publish)}
     if(f==='mirror'||f==='flip'){c[f]=e.target.checked;saveCfg()}});
   $('sceneCfg').addEventListener('change',e=>{const [i,f]=(e.target.dataset.sc||'').split(':');if(!f)return;const s=CFG.scenes[+i];
@@ -1052,10 +1437,13 @@ if(MODE==='studio'){
   ['autoFollow','autoWide','failover'].forEach(k=>{$(k).checked=!!CFG[k];$(k).onchange=e=>{CFG[k]=e.target.checked;saveCfg()}});
   $('wideCam').onchange=e=>{CFG.wideCam=e.target.value;saveCfg()};$('wideSec').value=CFG.wideSec;$('wideSec').onchange=e=>{CFG.wideSec=Math.min(15,Math.max(2,+e.target.value||4));e.target.value=CFG.wideSec;saveCfg()};
   $('ticker').addEventListener('input',e=>{S.view.ticker=e.target.value;commit(true)});
+  makeCapPanel($('capMount'));
+  STUDIO_SET.push(makeSettingsPanel($('setMount'),{onStudio:()=>{if(live)toast('방송 중이라 스튜디오 설정은 방송을 끈 뒤 이 창을 새로고침하면 적용됩니다');else{toast('스튜디오 설정 적용 — 새로고침합니다');setTimeout(()=>location.reload(),900)}}}));
   $('openCtl').onclick=()=>window.open(location.href.split('#')[0]+'#control','bbcontrol');
   document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.key.toLowerCase();
-    if(/^[1-4]$/.test(k)){const c=CFG.cams[+k-1];if(c){e.preventDefault();pick({cam:c.id,pip:'',scene:''})}return}
+    if(k==='escape'){e.preventDefault();capHide();return}
+    if(/^[1-5]$/.test(k)){const c=CFG.cams[+k-1];if(c){e.preventDefault();pick({cam:c.id,pip:'',scene:''})}return}
     const si=SKEYS.indexOf(k);if(si>=0&&CFG.scenes[si]){e.preventDefault();pick(sceneTarget(CFG.scenes[si]));return}
     if(k===' '||k==='enter'){e.preventDefault();take()}});
 
@@ -1153,7 +1541,7 @@ if(MODE==='m'){
     ['K','삼진','r'],['GO','땅볼','r'],['FO','뜬공','r'],['LO','직선타','r'],['SF','희생플라이','r'],['SH','희생번트','r'],['DP','병살타','r']];
   const MB=(m,label,cls='')=>`<button class="${cls}" data-m="${m}">${label}</button>`;
   document.getElementById('app').innerHTML=`<div class="m">
-    <div class="m-top"><span id="mNet"></span><span class="sp"></span>${MB('cams','🎥 화면','sm')}${MB('undo','↶ 취소','sm')}${MB('menu','☰ 메뉴','sm')}</div>
+    <div class="m-top"><span id="mNet"></span><span class="sp"></span>${MB('caps','💬 자막','sm')}${MB('cams','🎥 화면','sm')}${MB('undo','↶ 취소','sm')}${MB('menu','☰ 메뉴','sm')}</div>
     <div class="m-sit" id="mSit"></div>
     <div class="m-bat" id="mBat"></div>
     <div class="m-field" id="mField"></div>
@@ -1209,6 +1597,27 @@ if(MODE==='m'){
   function camSheet(){const SV=S.view.studio;if(!SV||!SV.scenes)return sheet(`<h3>🎥 화면 전환</h3><p class="mhint">노트북에서 「🎬 방송 스튜디오」를 열면 여기서 장면과 카메라를 바꿀 수 있습니다.</p>`);
     sheet(`<h3>🎥 장면 전환 <span class="mhint">방송 스튜디오로 바로 전환</span></h3><div class="mgrid g2">${SV.scenes.map(x=>MB('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'on':'')).join('')}</div>
     <h3>카메라만 바꾸기</h3><div class="mgrid g3">${SV.cams.map(x=>MB('sreq:cam:'+x.id,esc(x.name),SV.cam===x.id&&!SV.pgm?'on':'')).join('')}</div>`)}
+  const mCap={cat:'ALL',...capPref(),edit:null};
+  function capDurBtns(){return `<div class="mgrid g4">${[[3,'3초'],[5,'5초'],[8,'8초'],[0,'계속']].map(([d,l])=>MB('capdur:'+d,l,mCap.dur===d?'on':'')).join('')}</div>`}
+  function capSheet(){mCap.edit=null;const L=S.captions||[],st=capStatus();
+    const rows=L.filter(c=>mCap.cat==='ALL'||c.cat===mCap.cat);
+    sheet(`<h3>💬 예능 자막 <span class="mhint">누르면 바로 방송에 뜹니다</span></h3>
+      <div class="mcapst${st.on?' live':''}">${esc(st.txt)}</div>
+      <div class="mgrid g2" style="margin:8px 0">${MB('capoff','⏹ 자막 내리기','r')}${MB('close','닫기')}</div>
+      <h3>표시 시간</h3>${capDurBtns()}
+      <div class="mcapcats">${CAP_CATS.filter(([c])=>c==='ALL'||L.some(x=>x.cat===c)).map(([c,l])=>MB('caps:'+c,l,mCap.cat===c?'on':'')).join('')}</div>
+      <div class="mcaplist">${rows.map(c=>{const t=CAP_STYLES[capStyleOf(c)],x=capText(c);
+        return `<div class="mcap" style="--a:${t.dot}">${MB('capgo:'+c.id,`<b>${esc(x.sub||t.n)}</b><span>${esc(x.full)}</span>`,'go')}${MB('capsel:'+c.id,'✏️','ed')}</div>`}).join('')}</div>`)}
+  function capEditSheet(id,keep){const it=(S.captions||[]).find(c=>c.id===id);if(!it)return capSheet();
+    const v=k=>keep?$(k==='subTag'?'cSub':k==='part1'?'cP1':'cP2').value:(it[k]||'');mCap.edit=id;
+    sheet(`<h3>✏️ 자막 고쳐서 보내기</h3>
+      <label class="mlabel">상단 서브 태그<input id="cSub" value="${esc(v('subTag'))}" maxlength="20"></label>
+      <label class="mlabel">앞부분 (흰색·메인)<input id="cP1" value="${esc(v('part1'))}" maxlength="20"></label>
+      <label class="mlabel">강조 뒷부분 (파랑·빨강)<input id="cP2" value="${esc(v('part2'))}" maxlength="20"></label>
+      <h3>표시 시간</h3>${capDurBtns()}
+      <div class="mgrid g2" style="margin-top:12px">${MB('capsend','▶ 송출','g')}${MB('capsave','💾 저장')}</div>
+      <div class="mgrid g2" style="margin-top:8px">${MB('caps','← 목록')}${MB('capoff','⏹ 내리기','r')}</div>
+      <p class="mhint">디자인 스타일(5종)은 노트북의 「💬 예능 자막」 패널에서 바꿀 수 있습니다.</p>`)}
   function joinSheet(){sheet(`<h3>경기방 입장</h3><p class="mhint">노트북 「📡 휴대폰 연결」 화면의 QR을 찍거나, 방 코드와 PIN을 입력하세요.</p>
     <div class="mgrid g2"><input id="jCode" placeholder="방 코드" value="${esc(NET.room)}" autocapitalize="characters"><input id="jPin" placeholder="PIN" inputmode="numeric" value="${esc(NET.pin)}"></div>
     <div class="mgrid g2" style="margin-top:10px">${MB('close','나중에')}${MB('dojoin','입장','b')}</div>`)}
@@ -1226,6 +1635,15 @@ if(MODE==='m'){
     if(k==='place'){snap();S.game.bases[+x]=y;commit();closeSheet();buzz(20);return}
     if(k==='res')return resSheet();
     if(k==='cams')return camSheet();
+    if(k==='caps'){if(x)mCap.cat=x;return capSheet()}
+    if(k==='capsel')return capEditSheet(m.slice(7));
+    if(k==='capgo'){const it=(S.captions||[]).find(c=>c.id===m.slice(6));if(it){capShow(it,mCap.dur,mCap.pos);buzz(30);toast('💬 자막 송출: '+capText(it).full)}return closeSheet()}
+    if(k==='capdur'){mCap.dur=+x;capSavePref({dur:mCap.dur,pos:mCap.pos});return mCap.edit?capEditSheet(mCap.edit,true):capSheet()}
+    if(k==='capoff'){capHide();buzz(20);toast('자막 내림');return closeSheet()}
+    if(k==='capsend'||k==='capsave'){const it=(S.captions||[]).find(c=>c.id===mCap.edit);if(!it)return closeSheet();
+      const d={...it,subTag:$('cSub').value.trim(),part1:$('cP1').value.trim(),part2:$('cP2').value.trim()};if(!d.part1&&!d.part2)return toast('문구를 입력하세요');
+      if(k==='capsave'){S.captions=S.captions.map(c=>c.id===d.id?d:c);commit(true);toast('💾 저장했습니다');buzz(20);return capEditSheet(d.id)}
+      capShow(d,mCap.dur,mCap.pos);buzz(30);toast('💬 자막 송출: '+capText(d).full);return closeSheet()}
     if(k==='sreq'){doAct(m);buzz(25);toast('화면 전환 요청');closeSheet();return}
     if(k==='menu')return menuSheet();
     if(k==='lineup')return lineupSheet(x);
@@ -1248,7 +1666,7 @@ if(MODE==='m'){
 const app=document.getElementById('app');
 app.innerHTML=`
 <div class="c-head"><h1>⚾ 야구 라이브 중계</h1>
-  <div class="tabs">${[['live','🎥 중계'],['lineup','📝 라인업·교체'],['report','📋 기록지'],['settings','⚙️ 설정']].map(([k,l])=>`<button class="tab" data-act="tab:${k}" data-tab="${k}">${l}</button>`).join('')}</div>
+  <div class="tabs">${[['live','🎥 중계'],['cap','💬 예능 자막'],['lineup','📝 라인업·교체'],['report','📋 기록지'],['settings','⚙️ 설정']].map(([k,l])=>`<button class="tab" data-act="tab:${k}" data-tab="${k}">${l}</button>`).join('')}</div>
   <span class="sp"></span>
   <span id="net" class="net"></span>${B('room','📡 휴대폰 연결','g')}
   ${B('undo','↶ 되돌리기','','Z')}${B('open:studio','🎬 방송 스튜디오','r')}${B('open:overlay','🪟 OBS용 오버레이')}
@@ -1283,6 +1701,7 @@ app.innerHTML=`
 <div class="page" id="p-lineup"></div>
 <div class="page" id="p-report"></div>
 <div class="page" id="p-settings"></div>
+<div class="page" id="p-cap"></div>
 <dialog id="subDlg"></dialog><dialog id="roomDlg"></dialog>
 <div class="toast" id="toast"></div>`;
 new ResizeObserver(fit).observe(document.querySelector('.preview'));
@@ -1292,9 +1711,19 @@ document.getElementById('ticker').addEventListener('input',e=>{S.view.ticker=e.t
 function renderTab(){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+tab));
-  ({live:renderLive,lineup:renderLineup,report:renderReport,settings:renderSettings})[tab]();
-  if(tab==='live')fit();
+  if(tab==='live'&&PREV_EL.parentNode!==PREV_HOME)PREV_HOME.insertBefore(PREV_EL,PREV_HOME.firstChild);
+  ({live:renderLive,cap:renderCapTab,lineup:renderLineup,report:renderReport,settings:renderSettings})[tab]();
+  if(tab==='live'||tab==='cap')fit();
 }
+
+/* ---------- 예능 자막 탭 ---------- */
+let capCtl=null;const PREV_EL=document.querySelector('.preview'),PREV_HOME=PREV_EL.parentNode;
+function renderCapTab(){const pg=document.getElementById('p-cap');
+  if(!capCtl){pg.innerHTML=`<div class="capstage"><div class="panel"><h3>방송 화면 미리보기 <span class="hint" style="font-weight:600">실제로 나가는 자막이 여기 보입니다</span></h3><div id="capPrev"></div></div></div>
+    <div class="panel"><h3>💬 예능 자막 <span class="hint" style="font-weight:600">카드의 ▶ = 바로 송출 · Esc = 내리기 · 카드를 누르면 오른쪽에서 문구·디자인 스타일 수정</span></h3><div id="capMountC"></div></div>`;
+    capCtl=makeCapPanel(document.getElementById('capMountC'))}
+  document.getElementById('capPrev').appendChild(PREV_EL);capCtl.refresh()}
+document.addEventListener('keydown',e=>{if(tab==='cap'&&e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();capHide()}});
 
 /* ---------- live ---------- */
 function renderLive(){
@@ -1498,7 +1927,8 @@ document.getElementById('p-report').addEventListener('change',e=>{
     i>=0?a[i]=rec:a.unshift(rec);localStorage.setItem(AKEY,JSON.stringify(a));viewArc=D.gameId;renderReport();toast('보관함에 추가됨')}catch(x){toast('파일 형식 오류')}})});
 
 /* ---------- settings ---------- */
-function renderSettings(){const s=S.settings,base=location.href.split('#')[0],rq=NET.room?'?room='+NET.room:'';
+let setCtl=null;
+function renderSettings(){const s=S.settings,rq=NET.room?'?room='+NET.room:'';const K=h=>keyed(h);
   document.getElementById('p-settings').innerHTML=`<div class="panel"><h3>경기 정보</h3><div class="grid g3">
     <label class="f">대회/경기명<input data-set="title" value="${esc(s.title)}"></label>
     <label class="f">날짜<input type="date" data-set="date" value="${esc(s.date)}"></label>
@@ -1510,16 +1940,20 @@ function renderSettings(){const s=S.settings,base=location.href.split('#')[0],rq
       <label><input type="checkbox" data-set="autoChange" ${s.autoChange?'checked':''}> 3아웃 시 자동 공수 교대</label>
       <label><input type="checkbox" data-set="autoBreak" ${s.autoBreak?'checked':''}> 공수 교대 때 라인스코어·다음 타자 화면 자동 표시 (첫 투구 시 복귀)</label></div></div>
   <div class="panel"><h3>OBS 연결 주소</h3>
-    <div class="url"><b style="width:120px">오버레이</b><code>${esc(base)}#overlay${rq}</code>${B('copy:'+base+'#overlay'+rq,'복사','sm')}</div>
-    <div class="url"><b style="width:120px">방송 화면(카메라)</b><code>${esc(base)}#stage${rq}</code>${B('copy:'+base+'#stage'+rq,'복사','sm')}</div>
-    <div class="url"><b style="width:120px">휴대폰 입력</b><code>${NET.room?esc(base+'#m?room='+NET.room+'&pin='+NET.pin):'상단 「📡 휴대폰 연결」에서 경기방을 먼저 만드세요'}</code></div>
-    <div class="url"><b style="width:120px">컨트롤</b><code>${esc(base)}</code>${B('copy:'+base,'복사','sm')}</div>
+    <div class="url"><b style="width:120px">오버레이</b><code>${esc(K('overlay'+rq))}</code>${B('copy:'+K('overlay'+rq),'복사','sm')}</div>
+    <div class="url"><b style="width:120px">방송 화면(카메라)</b><code>${esc(K('stage'+rq))}</code>${B('copy:'+K('stage'+rq),'복사','sm')}</div>
+    <div class="url"><b style="width:120px">휴대폰 입력</b><code>${NET.room?esc(K('m?room='+NET.room+'&pin='+NET.pin)):'상단 「📡 휴대폰 연결」에서 경기방을 먼저 만드세요'}</code></div>
+    <div class="url"><b style="width:120px">컨트롤</b><code>${esc(linkBase())}</code>${B('copy:'+linkBase(),'복사','sm')}</div>
     <p class="hint">OBS: ① 비디오 캡처 장치(카메라) 추가 → ② 브라우저 소스에 오버레이 주소(1920×1080). 경기방에 연결돼 있으면 노트북·휴대폰 어디서 입력해도 오버레이가 실시간으로 바뀝니다.</p></div>
+  <div class="panel"><h3>💾 설정 저장·불러오기</h3><div id="setMountC"></div></div>
+  <div class="panel"><h3>🔒 사이트 암호</h3>${authPanelHTML()}</div>
   <div class="panel"><h3>데이터</h3><div class="row">${B('reset-all','전체 초기화 (팀·선수 포함)','r')}</div>
-    <p class="hint">모든 데이터는 이 브라우저에 자동 저장됩니다. 경기 후 기록지 탭에서 보관함 저장·JSON 백업을 권장합니다.</p></div>`;}
+    <p class="hint">모든 데이터는 이 브라우저에 자동 저장됩니다. 경기 후 기록지 탭에서 보관함 저장·JSON 백업을 권장합니다.</p></div>`;
+  setCtl=makeSettingsPanel(document.getElementById('setMountC'),{onStudio:()=>toast('스튜디오 설정은 방송 스튜디오 창을 새로고침하면 적용됩니다')});}
 document.getElementById('p-settings').addEventListener('input',e=>{const el=e.target;if(el.dataset.set){S.settings[el.dataset.set]=el.type==='checkbox'?el.checked:el.value;commit(true)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a.startsWith('copy:')){navigator.clipboard.writeText(a.slice(5)).then(()=>toast('복사됨'));return}
+  if(a==='logout'){siteLogout();return}
   if(a==='reset-all'){if(confirm('팀·선수·기록을 모두 초기화할까요? (보관함은 유지)')){snap();S=defaults();tab='live';commit()}return}
   doAct(a)});
 
@@ -1545,7 +1979,7 @@ function openRoom(){const d=document.getElementById('roomDlg'),base=location.hre
     d.querySelector('#rmJoin').onclick=()=>{const c=d.querySelector('#rmCode').value.trim(),p=d.querySelector('#rmPin').value.trim();
       if(!c||!p)return toast('방 코드와 PIN을 입력하세요');netJoin(c,p);NET.pending=false;netConnect('ctl',applyRemote);openRoom()};
   }else{
-    const mUrl=`${base}#m?room=${NET.room}&pin=${NET.pin}`,oUrl=`${base}#overlay?room=${NET.room}`;
+    const mUrl=keyed(`m?room=${NET.room}&pin=${NET.pin}`),oUrl=keyed(`overlay?room=${NET.room}`);
     d.innerHTML=`<h2>📡 경기방 연결됨</h2>
       <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
         <div id="qr" style="background:#fff;padding:10px;border-radius:12px;width:200px;height:200px"></div>

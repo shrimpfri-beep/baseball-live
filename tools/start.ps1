@@ -19,8 +19,6 @@ if (-not (Test-Path (Join-Path $Helper 'node_modules'))) {
 }
 Ok '송출 도우미 준비됨'
 $procs = (Get-Process -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName }) -join ' | '
-if ($procs -notmatch 'gopro') { Warn 'GoPro Webcam 앱이 꺼져 있습니다 (고프로를 쓰면 실행하세요)' } else { Ok 'GoPro Webcam 실행 중' }
-if ($procs -notmatch 'camo|ivcam') { Warn 'Camo/iVCam이 꺼져 있습니다 (아이폰을 쓰면 실행하세요)' } else { Ok '아이폰 카메라 앱 실행 중' }
 if ($procs -match '(^| )(obs64|obs32|Zoom|Teams|ms-teams)( |$)') { Warn 'OBS·줌·팀즈가 실행 중이면 카메라를 못 열 수 있습니다 → 종료 권장' }
 $bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($bat -and $bat.BatteryStatus -ne 2) { Warn "배터리로 동작 중 ($($bat.EstimatedChargeRemaining)%) — 전원 어댑터를 연결하세요" }
