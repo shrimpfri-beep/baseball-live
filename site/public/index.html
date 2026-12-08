@@ -152,6 +152,8 @@ body.mode-overlay .viewport,body.mode-stage .viewport{position:fixed;inset:0}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 /* 예능 자막 패널 */
 .capstage .preview{max-width:760px;margin:0 auto}
+.phbox{margin:10px 0 4px;padding:8px 10px;border:1px dashed #30363d;border-radius:10px}
+.phrow{display:flex;flex-direction:column;gap:1px;padding:5px 0;border-top:1px solid #21262d;font-size:13px}.phwarn{color:#f0883e;font-size:12px;font-weight:700}
 .capw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
 @media(max-width:1000px){.capw{grid-template-columns:1fr}}
 .caplist,.capedit{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -256,6 +258,32 @@ body.mode-stage:hover .stbar{opacity:1}
 /* =========================================================
    MOBILE
    ========================================================= */
+/* 휴대폰 무선 카메라 화면 */
+body.mode-cam{margin:0;height:100dvh;overflow:hidden}
+.camp{position:fixed;inset:0;display:flex;flex-direction:column;background:#000;border:6px solid transparent;box-sizing:border-box}
+.camp.onair{border-color:#e5262c}
+.camview{position:relative;flex:1;min-height:0;display:flex}
+.camp video{flex:1;min-height:0;min-width:0;width:100%;object-fit:contain;background:#000}
+.camwarn{position:absolute;left:12px;right:12px;top:52px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.camwarn div{background:rgba(158,106,3,.92);color:#fff;font-weight:800;font-size:14px;padding:8px 10px;border-radius:10px}
+.camstat{position:absolute;left:12px;bottom:10px;background:rgba(0,0,0,.65);font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px}.camstat:empty{display:none}
+.camzoom{position:absolute;right:12px;bottom:10px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.65);padding:6px 10px;border-radius:999px;font-weight:800;font-size:13px}
+.camzoom:empty{display:none}.camzoom input{width:min(40vw,220px)}
+.cambtns button small{display:block;font-size:10px;font-weight:600;opacity:.75;margin-top:2px}.cambtns button:disabled{opacity:.4}
+.camdim{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;text-align:center;color:#6e7681;font-size:14px;z-index:5;border:6px solid transparent}
+.camdim.on{display:flex}.camdim.onair{border-color:#5c0f12}.camdim b{color:#8b949e}
+
+.camtop{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px;pointer-events:none}
+.camtop span{background:rgba(0,0,0,.65);padding:6px 10px;border-radius:999px}
+#ctally:empty{display:none}.camp.onair #ctally{background:#e5262c}
+.camctl{background:#0d1117;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-height:52dvh;overflow:auto}
+.camctl h3{margin:0;font-size:16px}
+.camctl input{font:inherit;font-size:16px;background:#161b22;border:1px solid #30363d;color:#fff;border-radius:12px;padding:12px}
+.cambtns{display:flex;gap:6px}.cambtns button{flex:1;padding:12px 4px}
+body.mode-m .cambtns button.on{background:#1f6feb;border-color:#58a6ff}
+.camctl .big{padding:16px;font-size:18px}body.mode-m .camctl .big.g{background:#196c2e;border-color:#238636}body.mode-m .camctl .big.r{background:#8e1519;border-color:#da3633}
+/* 가로로 든 휴대폰: 화면은 왼쪽, 조작 패널은 오른쪽(스크롤) */
+@media (orientation:landscape) and (max-height:600px){.camp{flex-direction:row}.camctl{width:min(320px,42vw);max-height:none;height:100%;box-sizing:border-box}}
 body.mode-m{background:#0d1117;color:#e6edf3;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 body.mode-m button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:1px solid #30363d;background:#21262d;color:#e6edf3;border-radius:14px;font-weight:800;cursor:pointer;font-size:16px}
 body.mode-m button:active{transform:scale(.96);filter:brightness(1.35)}
@@ -386,7 +414,7 @@ const KO2CODE={'투':'P','투수':'P','포':'C','포수':'C','1루':'1B','1루�
 let bc=null;try{bc=new BroadcastChannel('bbcast2')}catch(e){}
 
 /* ---------- 경기방 동기화 (Cloudflare Durable Object, WebSocket) ---------- */
-const NET={room:(HP.get('room')||localStorage.getItem('bbcast-room')||'').toUpperCase(),pin:'',ws:null,ok:false,auth:false,peers:0,pending:false,err:'',role:'view',onState:null,onStatus:()=>{}};
+const NET={room:(HP.get('room')||localStorage.getItem('bbcast-room')||'').toUpperCase(),pin:'',ws:null,ok:false,auth:false,peers:0,pending:false,err:'',role:'view',onState:null,onStatus:()=>{},onSig:null};
 NET.pin=HP.get('pin')||localStorage.getItem('bbcast-pin-'+NET.room)||'';
 if(HP.get('room')&&HP.get('pin')){localStorage.setItem('bbcast-room',NET.room);localStorage.setItem('bbcast-pin-'+NET.room,NET.pin)}
 const canNet=()=>/^https?:$/.test(location.protocol)&&!!NET.room;
@@ -394,11 +422,12 @@ function netConnect(role,onState){NET.role=role;if(onState)NET.onState=onState;N
   if(!canNet())return NET.onStatus();
   const old=NET.ws;NET.ws=null;try{old&&old.close()}catch(e){}
   const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/'+NET.room);NET.ws=ws;
-  ws.onopen=()=>{NET.ok=true;ws.send(JSON.stringify({t:'hello',role,pin:NET.pin}));NET.onStatus()};
+  ws.onopen=()=>{NET.ok=true;ws.send(JSON.stringify({t:'hello',role,pin:NET.pin,studio:MODE==='studio'}));NET.onStatus()};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.t==='state'&&m.s){if(!(role==='ctl'&&NET.pending)&&NET.onState)NET.onState(m.s)}
     else if(m.t==='empty'){if(role==='ctl')NET.pending=true}
     else if(m.t==='auth'){NET.auth=m.ok;if(m.ok&&NET.pending)netPush()}
+    else if(m.t==='sig'){if(NET.onSig)NET.onSig(m.from,m.data||{});return}
     else if(m.t==='peers')NET.peers=m.n;
     else if(m.t==='err')NET.err=m.msg;
     NET.onStatus()};
@@ -654,6 +683,19 @@ function makeCapPanel(mount){
    사이트 암호 상태 · 열쇠 링크 (휴대폰 QR·OBS 주소에 붙임)
    ========================================================= */
 const AUTH={enabled:false,authed:true,key:'',loaded:false};
+// QR 코드 SVG (qrcode.js를 필요할 때만 불러옴)
+function qrInto(el,text){const go=()=>{try{const q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag(4,0);const sv=el.querySelector('svg');if(sv){sv.style.width='100%';sv.style.height='auto';sv.style.background='#fff';sv.style.padding='10px';sv.style.borderRadius='10px'}}catch(e){el.textContent='QR 생성 실패'}};
+  if(window.qrcode)return go();const sc=document.createElement('script');sc.src='qrcode.js';sc.onload=go;sc.onerror=()=>{el.textContent='QR 생성기를 불러오지 못했습니다'};document.head.appendChild(sc)}
+// 링크 보내기: 휴대폰 공유창(카카오톡·문자 등) → 안 되면 복사
+async function shareOrCopy(url,title){try{if(navigator.share){await navigator.share({title,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('링크를 복사했습니다 — 휴대폰 메신저로 보내세요')}catch(e){prompt('이 주소를 복사하세요',url)}}
+const camName2=slot=>{try{const c=(JSON.parse(localStorage.getItem('bbcast-studio2')||'{}').cams||[]).find(x=>x.id===slot);if(c&&c.name)return c.name}catch(e){}return 'CAM '+slot.slice(1)};
+const camLink=slot=>keyed(`cam?room=${NET.room}&pin=${NET.pin}&slot=${slot}`);
+const shortCam=()=>location.origin+'/cam';
+// 휴대폰 무선 카메라 공통: STUN 서버(같은 와이파이에서는 거의 쓰지 않음), ICE 수집 대기
+const RTC_CFG={iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]};
+function iceDone(pc,ms=2500){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const t=setTimeout(res,ms);
+  pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);res()}})})}
 const linkBase=()=>location.origin+location.pathname;
 const keyed=hash=>linkBase()+(AUTH.key?'?key='+AUTH.key:'')+'#'+hash;
 if(/^https?:$/.test(location.protocol))fetch('/__auth/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;Object.assign(AUTH,j,{loaded:true});
@@ -1195,6 +1237,7 @@ if(MODE==='studio'){
       <details class="panel" open><summary>① 카메라 연결 <span class="sp"></span></summary>
         <div class="row" style="margin:8px 0"><button class="btn sm" id="camAuto">🔍 자동 찾기</button><button class="btn sm" id="camRefresh">↻ 장치 새로고침</button></div>
         <div id="camCfg"></div>
+        <div id="phoneBox" class="phbox"></div>
         <p class="hint">캡처카드·웹캠·카메라 앱이 실행·연결돼 있어야 목록에 보입니다. 한 장치는 한 프로그램에서만 열 수 있으니 다른 카메라 앱은 닫으세요.<br>카메라 없이 시험하려면 장치에서 <b>🧪 테스트 화면</b> 또는 <b>🎞 테스트 영상 파일</b>을 고르세요.</p></details>
       <details class="panel"><summary>② 장면 편집</summary><div id="sceneCfg"></div>
         <div class="row" style="margin-top:8px"><button class="btn sm" id="scAdd">＋ 장면 추가</button><button class="btn sm" id="scReset">기본값으로</button></div></details>
@@ -1244,11 +1287,15 @@ if(MODE==='studio'){
       const m=order.find(d=>!used.has(d.deviceId));
       if(m){c.dev=m.deviceId;used.add(m.deviceId)}else c.dev=force?'none':c.dev||'none'});
     saveCfg()}
-  async function openCam(c){const r=RT[c.id];if(r.stream){r.stream.getTracks().forEach(t=>t.stop());r.stream=null}r.video.srcObject=null;
+  async function openCam(c){const r=RT[c.id],tok=r.tok=(r.tok||0)+1;if(c.dev!=='phone'&&PHONES[c.id])sigTo(PHONES[c.id].from,{type:'busy',cam:camName(c.id)});if(r.stream){if(!r.ext)r.stream.getTracks().forEach(t=>t.stop());r.stream=null}r.ext=false;r.video.onresize=null;r.video.srcObject=null;
     if(r.video.getAttribute('src')){r.video.removeAttribute('src');r.video.load()}delete BARS[c.id];r.w=r.h=0;r.err='';
     if(!c.dev||c.dev==='none'){r.status='off';updTiles();return}
     if(c.dev==='test:bars'){const cv=document.createElement('canvas');cv.width=1280;cv.height=720;BARS[c.id]=cv;drawBars(c,cv,performance.now());
       r.stream=cv.captureStream(30);r.video.srcObject=r.stream;await r.video.play().catch(()=>{});r.w=1280;r.h=720;r.status='ok';r.last=performance.now();updTiles();return}
+    if(c.dev==='phone'){const P=PHONES[c.id];if(!P||!P.stream){r.status='phone';updTiles();return}
+      r.stream=P.stream;r.ext=true;r.video.srcObject=P.stream;r.video.onresize=()=>{r.w=r.video.videoWidth;r.h=r.video.videoHeight;updTiles()};
+      await r.video.play().catch(()=>{});if(r.tok!==tok||PHONES[c.id]!==P)return;// 기다리는 사이 끊기거나 다시 열렸으면 중단
+      r.w=r.video.videoWidth;r.h=r.video.videoHeight;r.status='ok';r.last=performance.now();updTiles();sigTo(P.from,{type:'attached',cam:camName(c.id)});return}
     if(c.dev.startsWith('file:')){const u=FILES[c.id];if(!u){r.status='err';r.err='영상 파일을 다시 선택하세요';updTiles();return}
       r.video.src=u;r.video.loop=true;await r.video.play().catch(()=>{});r.w=r.video.videoWidth;r.h=r.video.videoHeight;r.status='ok';r.last=performance.now();updTiles();return}
     r.status='wait';updTiles();
@@ -1262,7 +1309,64 @@ if(MODE==='studio'){
   async function openAll(){for(const c of CFG.cams)await openCam(c)}
   /* --- 테스트 소스: 컬러바 화면 · 영상 파일 --- */
   const BARS={},FILES={};
-  function isTestSrc(d){return /^(test:|file:)/.test(d||'')}
+  function isTestSrc(d){return /^(test:|file:|phone$)/.test(d||'')}
+  /* --- 휴대폰 무선 카메라: 휴대폰이 offer → 스튜디오가 answer (신호만 경기방 서버, 영상은 와이파이로 직접) --- */
+  const PHONES={};// 슬롯(c1~c5) → {from,name,pc,stream}
+  function sigTo(to,data){if(NET.ws&&NET.ws.readyState===1&&NET.auth)NET.ws.send(JSON.stringify({t:'sig',to,data}))}
+  const phoneSlotOf=from=>Object.keys(PHONES).find(k=>PHONES[k].from===from);
+  function dropPhone(slot,why){const P=PHONES[slot];if(!P)return;delete PHONES[slot];try{P.pc.close()}catch(e){}
+    const c=camOf(slot);if(c&&c.dev==='phone'){const r=RT[slot];r.tok=(r.tok||0)+1;r.video.srcObject=null;r.stream=null;r.ext=false;r.status='phone';updTiles();
+      if(why)toast(`📱 ${c.name} 휴대폰 연결이 끊어졌습니다 — 다시 연결되면 자동으로 이어집니다`)}
+    renderPhones()}
+  // 휴대폰 화면에 CAM 2~5 칸 상태 표시용
+  function slotsFor(from){const o={};['c2','c3','c4','c5'].forEach(k=>{const c=camOf(k),P=PHONES[k];
+    o[k]=P&&P.from===from?'me':c&&c.dev==='phone'?(P?'phone':'free'):(!c||!c.dev||c.dev==='none')?'free':'busy'});return o}
+  async function onPhoneSig(from,d){
+    if(d.type==='bye'){const k=phoneSlotOf(from);if(k)dropPhone(k,true);return}
+    if(d.type==='stat'){const k=phoneSlotOf(from);if(k){PHONES[k].stat=d;PHONES[k].statAt=Date.now();renderPhones()}return}
+    if(d.type!=='offer'||typeof d.sdp!=='string')return;
+    const slot=/^c[1-5]$/.test(d.slot)?d.slot:'c2',k=phoneSlotOf(from);if(k&&k!==slot)dropPhone(k);
+    const old=PHONES[slot];if(old){try{old.pc.close()}catch(e){}}
+    const pc=new RTCPeerConnection(RTC_CFG),P={from,name:String(d.name||'휴대폰').slice(0,20),pc,stream:null};PHONES[slot]=P;
+    pc.ontrack=ev=>{if(PHONES[slot]!==P)return;P.stream=ev.streams[0]||new MediaStream([ev.track]);attachPhone(slot)};
+    pc.onconnectionstatechange=()=>{if(PHONES[slot]!==P)return;const st=pc.connectionState;
+      if(st==='failed'||st==='closed')dropPhone(slot,true);
+      else if(st==='disconnected')setTimeout(()=>{if(PHONES[slot]===P&&pc.connectionState==='disconnected')dropPhone(slot,true)},6000);
+      renderPhones()};
+    await pc.setRemoteDescription({type:'offer',sdp:d.sdp});await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);
+    if(PHONES[slot]!==P)return;const cc=camOf(slot);sigTo(from,{type:'answer',sdp:pc.localDescription.sdp,slot,cam:camName(slot),slots:slotsFor(from),att:!cc||!cc.dev||cc.dev==='none'||cc.dev==='phone'});renderPhones()}
+  function attachPhone(slot){const c=camOf(slot),P=PHONES[slot];if(!c||!P)return;
+    if(!c.dev||c.dev==='none'||c.dev==='phone'){if(c.dev!=='phone'){c.dev='phone';c.devLabel='';saveCfg();renderCamCfg()}openCam(c).then(publish);toast(`📱 ${P.name} → ${c.name} 연결됨`)}
+    else sigTo(P.from,{type:'busy',cam:c.name}),toast(`📱 ${P.name}이(가) ${c.name}에 연결하려 합니다 — 「① 카메라 연결」에서 ${c.name} 장치를 「📱 휴대폰 (무선)」으로 바꾸세요`);
+    renderPhones();sendTally()}
+  let tallyJ='';
+  function sendTally(force){try{const t=Object.keys(PHONES).map(k=>[k,PG.cam===k?'pgm':PG.pip===k?'pip':PV&&PV.cam===k?'pvw':'',camName(k),slotsFor(PHONES[k].from),(camOf(k)||{}).dev==='phone']);const j=JSON.stringify(t);if(j===tallyJ&&!force)return;tallyJ=j;
+    t.forEach(([k,st,cam,slots,att])=>sigTo(PHONES[k].from,{type:'tally',st,cam,slots,att}))}catch(e){}}
+  setInterval(()=>sendTally(),1500);
+  function renderPhones(){const el=$('phoneBox');if(!el)return;const ks=Object.keys(PHONES);
+    el.innerHTML=`<div class="row" style="margin:4px 0 6px"><b>📱 휴대폰 무선 카메라</b><span class="sp"></span><button class="btn sm" id="phQR">QR로 연결</button></div>`+
+      (ks.length?ks.map(k=>{const P=PHONES[k],st=P.pc.connectionState,c=camOf(k),x=P.stat&&Date.now()-P.statAt<8000?P.stat:null;
+        const w=[];if(c&&c.dev!=='phone')w.push('⚠ 이 칸은 다른 장치 사용 중 — 장치를 「📱 휴대폰 (무선)」으로');if(x&&x.portrait)w.push('↻ 휴대폰이 세로');
+        if(x&&x.bat!=null&&x.bat<20&&!x.chg)w.push('🔋 배터리 '+x.bat+'%');if(x&&(x.loss>5||x.auto))w.push('📶 와이파이 약함');
+        return `<div class="phrow"><span>${st==='connected'?'🟢':'🟡'} <b>${esc(camName(k))}</b> ← ${esc(P.name)}</span>`+
+          `<span class="hint">${x?`${(x.kbps/1000).toFixed(1)}Mbps · ${x.fps}fps · ${x.w}×${x.h}${x.rtt!=null?' · '+x.rtt+'ms':''}${x.bat!=null?` · 🔋${x.bat}%${x.chg?'⚡':''}`:''}`:st==='connected'?'측정 중…':st}</span>`+
+          (w.length?`<span class="phwarn">${w.map(esc).join(' · ')}</span>`:'')+`</div>`}).join(''):
+      `<p class="hint" style="margin:0">${NET.room?'휴대폰으로 QR을 찍으면 CAM 2~5에 무선으로 들어옵니다. 노트북과 같은 와이파이에 연결하세요.':'먼저 기록 컨트롤 「📡 휴대폰 연결」에서 경기방을 만드세요.'}</p>`);
+    const b=$('phQR');if(b)b.onclick=phoneQR}
+  function phoneQR(){if(!NET.room||!NET.pin)return toast('먼저 기록 컨트롤에서 경기방을 만드세요');
+    let d=$('phDlg');if(!d){d=document.createElement('dialog');d.id='phDlg';document.body.appendChild(d)}
+    const draw=slot=>{const url=keyed(`cam?room=${NET.room}&pin=${NET.pin}&slot=${slot}`);
+      d.innerHTML=`<h2>📱 휴대폰을 무선 카메라로</h2><div class="row" style="margin-bottom:10px">${['c2','c3','c4','c5'].map(k=>`<button class="btn sm ${k===slot?'on':''}" data-ph="${k}">${esc(camName(k))}</button>`).join('')}</div>
+        <div style="display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start"><div id="phQRBox"></div>
+        <div class="hint">① 휴대폰을 <b>노트북과 같은 와이파이</b>에 연결<br>② 휴대폰 카메라로 QR 찍기<br>③ 「▶ 스튜디오로 보내기」 누르기<br><br>${esc(camName(slot))} 장치가 비어 있으면 자동으로 연결됩니다.<br><br>QR이 안 찍히면: 📤 링크 보내기로 휴대폰 메신저에 보내거나, 휴대폰 주소창에 <b>${esc(location.host)}/cam</b> 입력 → 방 코드 <b>${esc(NET.room)}</b> · PIN <b>${esc(NET.pin)}</b><br><br>이 QR·링크에는 경기방 PIN과 사이트 열쇠가 들어 있으니 팀 밖으로 공유하지 마세요.</div></div>
+        <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-ph="share">📤 링크 보내기</button><button class="btn" data-ph="copy">복사</button><button class="btn" data-ph="close">닫기</button></div>`;
+      d.dataset.slot=slot;
+      qrInto(d.querySelector('#phQRBox'),url)};
+    d.onclick=e=>{const b=e.target.closest('[data-ph]');if(!b)return;const a=b.dataset.ph,sl=d.dataset.slot,url=keyed(`cam?room=${NET.room}&pin=${NET.pin}&slot=${sl}`);
+      if(a==='close')return d.close();if(a==='share')return shareOrCopy(url,'야구 중계 — 휴대폰 무선 카메라 '+camName(sl));
+      if(a==='copy')return navigator.clipboard.writeText(url).then(()=>toast('링크를 복사했습니다'),()=>prompt('이 주소를 복사하세요',url));draw(a)};
+    draw('c2');d.showModal()}
+  NET.onSig=(f,d)=>{onPhoneSig(f,d).catch(()=>{})};
   function drawBars(c,cv,now){const g=cv.getContext('2d'),W=cv.width,H=cv.height,cols=['#c0c0c0','#c0c000','#00c0c0','#00c000','#c000c0','#c00000','#0000c0'];
     cols.forEach((col,i)=>{g.fillStyle=col;g.fillRect(i*W/7,0,W/7+1,H*.66)});
     g.fillStyle='#101418';g.fillRect(0,H*.66,W,H*.34);
@@ -1339,7 +1443,7 @@ if(MODE==='studio'){
     if(ms>0)TR={from:{cam:PG.cam,pip:PG.pip},to,type,ms,start:performance.now()};else TR=null;
     PG={...to,scene:t.scene||''};PV=null;
     if(t.scene&&!opt.noGfx){const sc=CFG.scenes.find(s=>s.id===t.scene);if(sc){if(type==='stinger')setTimeout(()=>applyGfx(sc),ms/2);else applyGfx(sc)}}
-    publish();updUI()}
+    publish();updUI();sendTally()}
   const sceneTarget=sc=>({cam:sc.cam,pip:sc.pip,scene:sc.id});
   function pick(t){if(CFG.mode==='pvw'){PV=t;updUI()}else go(t)}
   function take(){if(PV)go(PV)}
@@ -1358,7 +1462,7 @@ if(MODE==='studio'){
         const back={cam:PG.cam,pip:PG.pip,scene:PG.scene};go({cam:CFG.wideCam,pip:'',scene:PG.scene},{noGfx:true});wideBack=back;
         setTimeout(()=>{if(wideBack===back&&PG.cam===CFG.wideCam){go(back,{noGfx:true});wideBack=null}},(+CFG.wideSec||4)*1000)}}
     else if(S.plays.length<lastPlays)lastPlays=S.plays.length;
-    renderGfxBtns();capPanels.forEach(p=>p.refresh());STUDIO_SET.forEach(p=>p.refresh())}
+    renderGfxBtns();capPanels.forEach(p=>p.refresh());STUDIO_SET.forEach(p=>p.refresh());if(!Object.keys(PHONES).length)renderPhones()}
 
   /* ================= UI 렌더링 ================= */
   function renderScenes(){$('scenes').innerHTML=CFG.scenes.map((s,i)=>`<button class="scene" data-scene="${s.id}"><kbd>${(SKEYS[i]||'').toUpperCase()}</kbd><b>${esc(s.name)}</b><small>${esc(camName(s.cam))}${s.pip?' + '+esc(camName(s.pip)):''} · ${GFX[s.gfx]}</small></button>`).join('')}
@@ -1367,7 +1471,7 @@ if(MODE==='studio'){
       d.innerHTML=`<div class="tv"></div><div class="tl"><kbd>${i+1}</kbd> ${esc(c.name)}</div><div class="ts" id="ts-${c.id}"></div>`;
       d.querySelector('.tv').appendChild(RT[c.id].video);box.appendChild(d)})}
   function updTiles(){CFG.cams.forEach(c=>{const el=$('ts-'+c.id),r=RT[c.id];if(!el)return;
-    el.innerHTML={ok:`<i class="g"></i>${r.w}×${r.h} · ${r.fps}fps`,wait:'<i class="y"></i>연결 중…',frozen:'<i class="r"></i>화면 멈춤',lost:'<i class="r"></i>연결 끊김',err:`<i class="r"></i>${esc(r.err)}`,off:'<i></i>사용 안 함'}[r.status]||''})}
+    el.innerHTML={ok:`<i class="g"></i>${r.w}×${r.h} · ${r.fps}fps`,wait:'<i class="y"></i>연결 중…',frozen:'<i class="r"></i>화면 멈춤',lost:'<i class="r"></i>연결 끊김',phone:'<i class="y"></i>📱 휴대폰 연결 대기',err:`<i class="r"></i>${esc(r.err)}`,off:'<i></i>사용 안 함'}[r.status]||''})}
   function updUI(){document.querySelectorAll('.scene').forEach(b=>{b.classList.toggle('pgm',b.dataset.scene===PG.scene);b.classList.toggle('pvw',!!PV&&PV.scene===b.dataset.scene)});
     document.querySelectorAll('.tile').forEach(t=>{t.classList.toggle('pgm',t.dataset.cam===PG.cam);t.classList.toggle('pip',t.dataset.cam===PG.pip);t.classList.toggle('pvw',!!PV&&!PV.scene&&PV.cam===t.dataset.cam)});
     const sc=CFG.scenes.find(s=>s.id===PG.scene);$('pgmName').textContent='ON AIR · '+(sc?sc.name:camName(PG.cam));
@@ -1385,6 +1489,7 @@ if(MODE==='studio'){
     $('camCfg').innerHTML=CFG.cams.map((c,i)=>`<div class="camrow">
       <div class="row" style="flex-wrap:nowrap"><kbd>${i+1}</kbd><input data-cc="${i}:name" value="${esc(c.name)}" style="flex:1"><select data-cc="${i}:res"><option value="1080" ${+c.res===1080?'selected':''}>1080p</option><option value="720" ${+c.res===720?'selected':''}>720p</option></select></div>
       <select data-cc="${i}:dev" style="width:100%;margin-top:6px"><option value="none">— 사용 안 함 —</option>${vids.map((d,k)=>`<option value="${d.deviceId}" ${d.deviceId===c.dev?'selected':''}>${esc(d.label||'카메라 '+(k+1))}</option>`).join('')}
+        <option value="phone" ${c.dev==='phone'?'selected':''}>📱 휴대폰 (무선)${PHONES[c.id]?' — '+esc(PHONES[c.id].name)+' 연결됨':''}</option>
         <option value="test:bars" ${c.dev==='test:bars'?'selected':''}>🧪 테스트 화면 (컬러바·시계)</option>
         ${(c.dev||'').startsWith('file:')?`<option value="${esc(c.dev)}" selected>🎞 ${esc(c.dev.slice(5))}</option>`:''}<option value="test:file">🎞 테스트 영상 파일 선택…</option></select>
       <div class="grid g3" style="margin-top:6px"><label class="f">확대<input type="range" data-cc="${i}:zoom" min="1" max="3" step="0.05" value="${c.zoom}"></label>
@@ -1522,7 +1627,7 @@ if(MODE==='studio'){
   applyPreset();all();hlpUI();uiLive();fillEnc();
   (async()=>{await unlockLabels();await refreshDevs();autoAssign(false);renderCamCfg();await openAll();renderScenes();updUI();
     const ds=defScene();if(ds&&!PG.scene){PG={cam:ds.cam,pip:ds.pip||'',scene:''};updUI()}publish();startMic()})();
-  helperConnect();netConnect('ctl',applyRemote);
+  helperConnect();netConnect('ctl',applyRemote);renderPhones();
   if(CFG.yt)$('ytGo').click();
   return;
 }
@@ -1530,6 +1635,123 @@ if(MODE==='studio'){
 /* =========================================================
    MOBILE CONTROLLER (#m) — 휴대폰 간편 입력
    ========================================================= */
+/* =========================================================
+   📱 휴대폰 무선 카메라 (#cam?room=&pin=&slot=c2  · 짧은 주소 /cam)
+   휴대폰 카메라 영상을 WebRTC로 방송 스튜디오에 보냄. 신호는 경기방 서버, 영상은 와이파이로 직접.
+   ========================================================= */
+if(MODE==='cam'){
+  document.body.className='mode-m mode-cam';
+  document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
+  const $=id=>document.getElementById(id);
+  const PREF=(()=>{try{return JSON.parse(localStorage.getItem('bbcast-camsend')||'{}')}catch(e){return{}}})();
+  const C={slot:/^c[2-5]$/.test(HP.get('slot')||'')?HP.get('slot'):(PREF.slot||'c2'),name:PREF.name||'',q:PREF.q||'720',face:PREF.face||'environment',
+    stream:null,pc:null,sender:null,on:false,studio:null,tally:'',camName:'',retry:null,wl:null,attached:null,slots:{},
+    zoom:null,stat:null,rate:0,goodFor:0,lastBytes:0,lastT:0,bat:null,charging:null,dim:false};
+  const savePref=()=>{try{localStorage.setItem('bbcast-camsend',JSON.stringify({slot:C.slot,name:C.name,q:C.q,face:C.face}))}catch(e){}};
+  const slotName=k=>'CAM '+k.slice(1);
+  const target=()=>C.q==='1080'?6000000:3000000;
+  document.getElementById('app').innerHTML=`<div class="camp" id="camp">
+    <div class="camview"><video id="cv" playsinline muted autoplay></video>
+      <div class="camtop"><span id="cst">⚪ 준비</span><span id="ctally"></span></div>
+      <div class="camwarn" id="cwarn"></div>
+      <div class="camstat" id="cstat"></div>
+      <div class="camzoom" id="czoom"></div></div>
+    <div class="camctl" id="cctl"></div>
+    <div class="camdim" id="cdim"><div><b id="cdimst"></b><br>화면을 누르면 다시 밝아집니다</div></div></div><div id="toast" class="toast"></div>`;
+  const joinUI=()=>`<h3>📱 무선 카메라 — 경기방 입장</h3><p class="mhint">노트북 방송 스튜디오 「📱 휴대폰 무선 카메라 → QR로 연결」이나 기록 컨트롤 「📡 휴대폰 연결 → 📷 카메라」의 QR을 찍으면 자동으로 들어옵니다. 직접 입력하려면 방 코드와 PIN을 넣으세요.</p>
+    <input id="jr" placeholder="방 코드 (영문 6자리)" value="${esc(NET.room)}" autocapitalize="characters"><input id="jp" placeholder="PIN (숫자 4자리)" inputmode="numeric" value="${esc(NET.pin)}">
+    <button class="big g" id="jgo">입장</button>`;
+  const slotTag=k=>{const s=C.slots[k];return s==='free'?'비어 있음':s==='busy'?'다른 카메라':s==='phone'?'다른 휴대폰':s==='me'?'이 휴대폰':''};
+  const ctlUI=()=>`<div class="cambtns">${['c2','c3','c4','c5'].map(k=>`<button data-slot="${k}" class="${C.slot===k?'on':''}">${slotName(k)}<small>${slotTag(k)}</small></button>`).join('')}</div>
+    <input id="cname" placeholder="이 카메라 이름 (예: 1루 쪽)" maxlength="20" value="${esc(C.name)}">
+    <div class="cambtns"><button data-q="720" class="${C.q==='720'?'on':''}">720p</button><button data-q="1080" class="${C.q==='1080'?'on':''}">1080p</button>
+      <button data-flip="1">🔄 ${C.face==='environment'?'후면':'전면'}</button></div>
+    <button class="big ${C.on?'r':'g'}" id="cgo">${C.on?'⏹ 보내기 중지':'▶ 스튜디오로 보내기'}</button>
+    <div class="cambtns"><button data-dim="1" ${C.on?'':'disabled'}>🌙 절전 화면</button><button data-tom="1">📝 기록 입력 화면</button></div>
+    <p class="mhint">노트북과 <b>같은 와이파이</b>에 연결하고 휴대폰을 <b>가로</b>로 고정하세요. 화면을 끄거나 다른 앱으로 가면 끊깁니다 — 충전기를 꽂고 「🌙 절전 화면」을 쓰세요. 경기방 ${esc(NET.room)}</p>`;
+  function render(){$('cctl').innerHTML=NET.room&&NET.pin?ctlUI():joinUI()}
+  function status(t){$('cst').textContent=t;$('cdimst').textContent=t}
+  function tally(){const el=$('ctally'),cp=$('camp');cp.classList.toggle('onair',C.tally==='pgm');
+    el.textContent=C.tally==='pgm'?'🔴 ON AIR':C.tally==='pip'?'🟠 작은 화면 송출 중':C.tally==='pvw'?'🟢 미리보기':'';$('cdim').classList.toggle('onair',C.tally==='pgm')}
+  // 경고: 세로 화면 · 다른 카메라가 쓰는 칸 · 배터리
+  function warn(){const w=[];
+    if(C.on&&innerHeight>innerWidth)w.push('↻ 휴대폰을 가로로 돌려 주세요 (세로 영상은 방송 화면에 좁게 나옵니다)');
+    if(C.on&&C.attached===false)w.push(`⚠ ${C.camName||slotName(C.slot)} 칸은 노트북에서 다른 카메라가 쓰는 중입니다 — 노트북에서 장치를 「📱 휴대폰」으로 바꾸거나 다른 CAM을 고르세요`);
+    if(C.bat!==null&&C.bat<.2&&!C.charging)w.push(`🔋 배터리 ${Math.round(C.bat*100)}% — 충전기를 연결하세요`);
+    $('cwarn').innerHTML=w.map(t=>`<div>${esc(t)}</div>`).join('')}
+  addEventListener('resize',warn);
+  async function getCam(){const hi=C.q==='1080';
+    return navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:C.face},width:{ideal:hi?1920:1280},height:{ideal:hi?1080:720},frameRate:{ideal:30,max:30}}})}
+  async function preview(){try{const st=await getCam();if(C.stream)C.stream.getTracks().forEach(t=>t.stop());C.stream=st;$('cv').srcObject=st;await $('cv').play().catch(()=>{});
+      if(C.sender)await C.sender.replaceTrack(st.getVideoTracks()[0]);C.rate=target();await setRate();zoomUI();return true}
+    catch(e){status('⚠️ 카메라를 열 수 없습니다: '+(e.name==='NotAllowedError'?'카메라 권한을 허용하세요 (주소창 왼쪽 자물쇠 → 카메라 허용)':e.message||e.name));return false}}
+  // 줌 (지원하는 휴대폰만: 대부분의 안드로이드 크롬)
+  function zoomUI(){const el=$('czoom'),tr=C.stream&&C.stream.getVideoTracks()[0];let cap={};try{cap=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
+    if(!cap.zoom||cap.zoom.max<=cap.zoom.min){el.innerHTML='';return}
+    const cur=(tr.getSettings&&tr.getSettings().zoom)||cap.zoom.min;
+    el.innerHTML=`<span>🔍 ${cur.toFixed(1)}×</span><input type="range" id="czr" min="${cap.zoom.min}" max="${Math.min(cap.zoom.max,10)}" step="${cap.zoom.step||0.1}" value="${cur}">`;
+    $('czr').oninput=e=>{const v=+e.target.value;el.querySelector('span').textContent=`🔍 ${v.toFixed(1)}×`;tr.applyConstraints({advanced:[{zoom:v}]}).catch(()=>{})}}
+  async function setRate(){if(!C.sender)return;try{const p=C.sender.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];
+    p.encodings[0].maxBitrate=C.rate||target();p.encodings[0].maxFramerate=30;p.degradationPreference='maintain-framerate';await C.sender.setParameters(p)}catch(e){}}
+  // 연결 품질 측정 + 자동 화질 조절 (손실이 많으면 낮추고, 좋아지면 되돌림) + 스튜디오에 상태 보고
+  async function measure(){if(!C.pc||C.pc.connectionState!=='connected')return;let out=null,rin=null,pair=null;
+    try{(await C.pc.getStats()).forEach(r=>{if(r.type==='outbound-rtp'&&r.kind==='video')out=r;else if(r.type==='remote-inbound-rtp'&&r.kind==='video')rin=r;else if(r.type==='candidate-pair'&&r.nominated&&r.state==='succeeded')pair=r})}catch(e){return}
+    if(!out)return;const now=performance.now(),kbps=C.lastT?Math.max(0,(out.bytesSent-C.lastBytes)*8/(now-C.lastT)):0;C.lastBytes=out.bytesSent;C.lastT=now;
+    const rtt=rin&&rin.roundTripTime!=null?rin.roundTripTime*1000:pair&&pair.currentRoundTripTime!=null?pair.currentRoundTripTime*1000:null,loss=rin&&rin.fractionLost!=null?rin.fractionLost:0;
+    const s={kbps:Math.round(kbps),fps:Math.round(out.framesPerSecond||0),w:out.frameWidth||0,h:out.frameHeight||0,rtt:rtt==null?null:Math.round(rtt),loss:Math.round(loss*100),
+      lim:out.qualityLimitationReason||'none',auto:C.rate<target()};C.stat=s;
+    if(loss>.05||(rtt!=null&&rtt>400)){C.rate=Math.max(800000,Math.round(C.rate*.7));C.goodFor=0;setRate()}
+    else if(C.rate<target()&&++C.goodFor>=5){C.rate=Math.min(target(),Math.round(C.rate*1.25));C.goodFor=0;setRate()}
+    $('cstat').textContent=`📶 ${(s.kbps/1000).toFixed(1)}Mbps · ${s.fps}fps · ${s.w}×${s.h}`+(s.rtt!=null?` · 지연 ${s.rtt}ms`:'')+(s.loss?` · 손실 ${s.loss}%`:'')+(s.auto?' · 화질 자동 낮춤':'');
+    if(C.studio)sig({type:'stat',...s,bat:C.bat==null?null:Math.round(C.bat*100),chg:C.charging,portrait:innerHeight>innerWidth},C.studio)}
+  setInterval(measure,2000);
+  if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>{C.bat=b.level;C.charging=b.charging;warn()};u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u)}).catch(()=>{});
+  function closePc(){if(C.pc){try{C.pc.close()}catch(e){}}C.pc=null;C.sender=null;C.studio=null;C.lastT=0;$('cstat').textContent=''}
+  function sig(data,to){if(NET.ws&&NET.ws.readyState===1&&NET.auth)NET.ws.send(JSON.stringify({t:'sig',to,data}))}
+  async function offer(){if(!C.on||!C.stream||!NET.auth)return;clearTimeout(C.retry);closePc();C.attached=null;
+    const pc=new RTCPeerConnection(RTC_CFG);C.pc=pc;C.rate=target();
+    C.sender=pc.addTransceiver(C.stream.getVideoTracks()[0],{direction:'sendonly',streams:[C.stream]}).sender;
+    pc.onconnectionstatechange=()=>{if(C.pc!==pc)return;const s=pc.connectionState;
+      if(s==='connected'){status(`🟢 스튜디오 연결됨 · ${C.camName||slotName(C.slot)}`);setRate()}
+      else if(s==='failed'||s==='disconnected'){status('🟡 연결이 끊겼습니다 — 다시 연결 중…');C.tally='';tally();C.retry=setTimeout(offer,2500)}};
+    await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);if(C.pc!==pc)return;
+    sig({type:'offer',sdp:pc.localDescription.sdp,slot:C.slot,name:C.name||('휴대폰 '+slotName(C.slot))});
+    status('🟡 방송 스튜디오를 찾는 중… (노트북에서 방송 스튜디오를 열어 두세요)');
+    C.retry=setTimeout(()=>{if(C.pc===pc&&pc.connectionState!=='connected'){status('🟡 스튜디오와 연결되지 않습니다 — 같은 와이파이인지 확인하세요. 다시 시도 중…');offer()}},12000)}
+  NET.onSig=async(from,d)=>{
+    if(d.slots&&typeof d.slots==='object'){C.slots=d.slots;if(!C.dim&&document.activeElement?.id!=='cname')render()}
+    if(d.type==='answer'&&C.pc&&C.pc.signalingState==='have-local-offer'){C.studio=from;C.camName=d.cam||'';if('att' in d){C.attached=!!d.att;warn()}try{await C.pc.setRemoteDescription({type:'answer',sdp:d.sdp});status('🟡 연결 중…')}catch(e){}}
+    else if(d.type==='studio-hello'){if(C.on)offer()}
+    else if(from!==C.studio)return;
+    else if(d.type==='tally'){C.tally=d.st||'';if(d.cam)C.camName=d.cam;if('att' in d&&C.attached!==!!d.att){C.attached=!!d.att;warn()}tally()}
+    else if(d.type==='attached'){C.attached=true;if(d.cam)C.camName=d.cam;warn()}
+    else if(d.type==='busy'){C.attached=false;if(d.cam)C.camName=d.cam;warn()}};
+  let wasAuth=false;
+  NET.onStatus=()=>{if(NET.err&&!NET.auth){status('⚠️ '+NET.err);return}
+    if(NET.auth&&!wasAuth){wasAuth=true;if(C.on)offer();else status('🟢 경기방 연결됨 — ▶ 스튜디오로 보내기를 누르세요')}
+    else if(!NET.auth&&wasAuth){wasAuth=false;status('🔴 경기방 재연결 중…')}};
+  async function wake(){try{if(!C.wl&&navigator.wakeLock){C.wl=await navigator.wakeLock.request('screen');C.wl.addEventListener('release',()=>C.wl=null)}}catch(e){}}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&C.on){wake();if(!C.stream||C.stream.getVideoTracks()[0].readyState==='ended')preview().then(()=>offer())}});
+  function dim(on){C.dim=on;$('cdim').classList.toggle('on',on);if(!on)render()}
+  $('cdim').addEventListener('click',()=>dim(false));
+  async function start(){if(!(await preview()))return;C.on=true;render();wake();warn();if(NET.auth)offer();else status('🟡 경기방 연결 중…')}
+  function stop(){C.on=false;clearTimeout(C.retry);sig({type:'bye'});closePc();C.tally='';C.attached=null;tally();dim(false);warn();status('⚪ 보내기 중지됨');
+    if(C.wl){try{C.wl.release()}catch(e){}C.wl=null}}
+  document.getElementById('app').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+    if(b.id==='jgo'){const r=$('jr').value.trim().toUpperCase(),p=$('jp').value.trim();if(!r||!p)return toast('방 코드와 PIN을 입력하세요');netJoin(r,p);render();netConnect('cam');preview();return}
+    if(b.dataset.slot){if(C.slot===b.dataset.slot)return;C.slot=b.dataset.slot;savePref();render();if(C.on)offer();return}
+    if(b.dataset.q){C.q=b.dataset.q;savePref();render();if(C.stream)await preview();return}
+    if(b.dataset.flip){C.face=C.face==='environment'?'user':'environment';savePref();render();if(C.stream)await preview();return}
+    if(b.dataset.dim)return dim(true);
+    if(b.dataset.tom){if(C.on&&!confirm('카메라 보내기를 멈추고 기록 입력 화면으로 갈까요?'))return;stop();location.hash=`m?room=${NET.room}&pin=${NET.pin}`;location.reload();return}
+    if(b.id==='cgo'){if(C.on)stop();else start()}});
+  document.getElementById('app').addEventListener('change',e=>{if(e.target.id==='cname'){C.name=e.target.value.trim();savePref();if(C.on)offer()}});
+  render();
+  if(!/^https?:$/.test(location.protocol))status('⚠️ 배포 주소(https://…)에서 열어야 합니다');
+  else if(NET.room&&NET.pin){netConnect('cam');preview()}
+  else status('경기방 정보를 입력하세요');
+  return;
+}
 if(MODE==='m'){
   document.body.className='mode-m';
   document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
@@ -1584,7 +1806,8 @@ if(MODE==='m'){
       ${[['balls','볼',g.balls],['strikes','스트',g.strikes],['outs','아웃',g.outs],['inning','이닝',g.inning]].map(([k,l,val])=>`<div><span>${l}</span>${MB(`act:adj:${k}:-1`,'−')}<b>${val}</b>${MB(`act:adj:${k}:1`,'+')}</div>`).join('')}
       <div><span>초/말</span>${MB('act:adj:half:0',g.half==='top'?'초 ▲':'말 ▼')}</div><div><span>득점</span>${MB('act:runm','−1')}<b></b>${MB('act:runp','+1')}</div></div>
     <h3>경기방</h3><div class="mhint">${esc(netBadge())}</div>
-    <div class="mgrid g2" style="margin-top:8px">${MB('join','🔗 경기방 입장/변경')}${MB('act:end','🏁 경기 종료','r')}</div>`)}
+    <div class="mgrid g2" style="margin-top:8px">${MB('join','🔗 경기방 입장/변경')}${MB('act:end','🏁 경기 종료','r')}</div>
+    ${NET.room&&NET.pin?`<div class="mgrid g1" style="margin-top:8px">${MB('tocam','📷 이 휴대폰을 무선 카메라로 쓰기')}</div>`:''}`)}
   let luTeam=batT(S.game);
   function lineupSheet(t){luTeam=t||luTeam;const T=S.teams[luTeam],active=new Set([...T.lineup.map(s=>s.pid),T.pitcher]);
     const bench=T.roster.filter(p=>!active.has(p.id));
@@ -1646,6 +1869,7 @@ if(MODE==='m'){
       capShow(d,mCap.dur,mCap.pos);buzz(30);toast('💬 자막 송출: '+capText(d).full);return closeSheet()}
     if(k==='sreq'){doAct(m);buzz(25);toast('화면 전환 요청');closeSheet();return}
     if(k==='menu')return menuSheet();
+    if(k==='tocam'){location.hash=`cam?room=${NET.room}&pin=${NET.pin}`;location.reload();return}
     if(k==='lineup')return lineupSheet(x);
     if(k==='close')return closeSheet();
     if(k==='sub'){closeSheet();return openSub(x)}
@@ -1942,7 +2166,10 @@ function renderSettings(){const s=S.settings,rq=NET.room?'?room='+NET.room:'';co
   <div class="panel"><h3>OBS 연결 주소</h3>
     <div class="url"><b style="width:120px">오버레이</b><code>${esc(K('overlay'+rq))}</code>${B('copy:'+K('overlay'+rq),'복사','sm')}</div>
     <div class="url"><b style="width:120px">방송 화면(카메라)</b><code>${esc(K('stage'+rq))}</code>${B('copy:'+K('stage'+rq),'복사','sm')}</div>
-    <div class="url"><b style="width:120px">휴대폰 입력</b><code>${NET.room?esc(K('m?room='+NET.room+'&pin='+NET.pin)):'상단 「📡 휴대폰 연결」에서 경기방을 먼저 만드세요'}</code></div>
+    <div class="url"><b style="width:120px">휴대폰 입력</b><code>${NET.room?esc(K('m?room='+NET.room+'&pin='+NET.pin)):'상단 「📡 휴대폰 연결」에서 경기방을 먼저 만드세요'}</code>${NET.room?B('copy:'+K('m?room='+NET.room+'&pin='+NET.pin),'복사','sm'):''}</div>
+    ${NET.room?['c2','c3','c4','c5'].map(k=>`<div class="url"><b style="width:120px">📷 ${esc(camName2(k))} 휴대폰</b><code>${esc(camLink(k))}</code>${B('copy:'+camLink(k),'복사','sm')}</div>`).join(''):''}
+    <div class="url"><b style="width:120px">짧은 주소</b><code>${esc(location.origin)}/cam · ${esc(location.origin)}/m</code></div>
+    <p class="hint" style="margin:2px 0 0">짧은 주소는 휴대폰 주소창에 직접 칠 때 씁니다 (방 코드·PIN을 한 번 입력). QR·복사 주소에는 열쇠가 들어 있어 바로 열립니다.</p>
     <div class="url"><b style="width:120px">컨트롤</b><code>${esc(linkBase())}</code>${B('copy:'+linkBase(),'복사','sm')}</div>
     <p class="hint">OBS: ① 비디오 캡처 장치(카메라) 추가 → ② 브라우저 소스에 오버레이 주소(1920×1080). 경기방에 연결돼 있으면 노트북·휴대폰 어디서 입력해도 오버레이가 실시간으로 바뀝니다.</p></div>
   <div class="panel"><h3>💾 설정 저장·불러오기</h3><div id="setMountC"></div></div>
@@ -1979,18 +2206,22 @@ function openRoom(){const d=document.getElementById('roomDlg'),base=location.hre
     d.querySelector('#rmJoin').onclick=()=>{const c=d.querySelector('#rmCode').value.trim(),p=d.querySelector('#rmPin').value.trim();
       if(!c||!p)return toast('방 코드와 PIN을 입력하세요');netJoin(c,p);NET.pending=false;netConnect('ctl',applyRemote);openRoom()};
   }else{
-    const mUrl=keyed(`m?room=${NET.room}&pin=${NET.pin}`),oUrl=keyed(`overlay?room=${NET.room}`);
+    const mUrl=keyed(`m?room=${NET.room}&pin=${NET.pin}`),oUrl=keyed(`overlay?room=${NET.room}`),tgt=openRoom.tgt||'m',qUrl=tgt==='m'?mUrl:camLink(tgt);
     d.innerHTML=`<h2>📡 경기방 연결됨</h2>
+      <div class="row" style="margin-bottom:10px"><span class="hint">QR 용도</span>${[['m','📝 기록 입력'],['c2','📷 CAM 2'],['c3','📷 CAM 3'],['c4','📷 CAM 4'],['c5','📷 CAM 5']].map(([k,l])=>`<button class="btn sm ${tgt===k?'on':''}" data-rq="${k}">${l}</button>`).join('')}</div>
       <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
-        <div id="qr" style="background:#fff;padding:10px;border-radius:12px;width:200px;height:200px"></div>
+        <div id="qr" style="width:200px"></div>
         <div><div class="hint">방 코드</div><div style="font-size:34px;font-weight:900;letter-spacing:.12em">${NET.room}</div>
           <div class="hint" style="margin-top:6px">PIN</div><div style="font-size:26px;font-weight:900;letter-spacing:.1em">${esc(NET.pin)}</div>
           <div class="hint" id="rmStat" style="margin-top:8px"></div></div></div>
-      <p class="hint">① 휴대폰 카메라로 QR 촬영 → 기록 화면 열림 &nbsp; ② OBS 브라우저 소스에 아래 OBS 주소 입력</p>
-      <div class="url"><b style="width:64px">휴대폰</b><code>${esc(mUrl)}</code>${B('copy:'+mUrl,'복사','sm')}</div>
+      <p class="hint">${tgt==='m'?'① 휴대폰 카메라로 QR 촬영 → 기록 입력 화면이 열립니다':`① 휴대폰 카메라로 QR 촬영 → <b>무선 카메라 화면</b>이 열립니다 → 「▶ 스튜디오로 보내기」 (노트북과 같은 와이파이, 방송 스튜디오 켜 두기)`} &nbsp; ② OBS 브라우저 소스에는 아래 OBS 주소</p>
+      <div class="url"><b style="width:64px">${tgt==='m'?'휴대폰':esc(camName2(tgt))}</b><code>${esc(qUrl)}</code>${B('copy:'+qUrl,'복사','sm')}<button class="btn sm" data-rshare="1">📤 보내기</button></div>
+      <p class="hint" style="margin:4px 0 8px">QR이 안 찍히면 휴대폰 주소창에 <b>${esc(shortCam().replace(/^https?:\/\//,'').replace('/cam',tgt==='m'?'/m':'/cam'))}</b> 입력 → 방 코드·PIN 입력 (사이트 암호를 처음 한 번 물어봅니다)</p>
       <div class="url"><b style="width:64px">OBS</b><code>${esc(oUrl)}</code>${B('copy:'+oUrl,'복사','sm')}</div>
       <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn r" id="rmLeave">연결 끊기</button><button class="btn" id="rmClose">닫기</button></div>`;
-    loadQR(()=>{const q=qrcode(0,'M');q.addData(mUrl);q.make();const el=d.querySelector('#qr');if(el){el.innerHTML=q.createSvgTag(4,0);const sv=el.querySelector('svg');if(sv){sv.style.width='100%';sv.style.height='100%'}}});
+    qrInto(d.querySelector('#qr'),qUrl);
+    d.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{openRoom.tgt=b.dataset.rq;openRoom()});
+    d.querySelector('[data-rshare]').onclick=()=>shareOrCopy(qUrl,tgt==='m'?'야구 중계 — 휴대폰 기록 입력':'야구 중계 — 휴대폰 무선 카메라 '+camName2(tgt));
     d.querySelector('#rmLeave').onclick=()=>{if(confirm('경기방 연결을 끊을까요? (기록은 이 노트북에 남습니다)')){netLeave();openRoom()}};
   }
   d.querySelector('#rmClose').onclick=()=>d.close();

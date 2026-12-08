@@ -86,6 +86,13 @@ export default {
       return new Response(LOGIN_HTML, { status: 401, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
 
+    // ---- 짧은 주소: /cam (휴대폰 카메라) · /m (휴대폰 기록) — 휴대폰 주소창에 바로 입력 ----
+    const SHORT = { "/cam": "cam", "/m": "m" };
+    if (SHORT[url.pathname]) {
+      const q = url.searchParams.toString();
+      return new Response(null, { status: 302, headers: { Location: "/#" + SHORT[url.pathname] + (q ? "?" + q : ""), "Cache-Control": "no-store" } });
+    }
+
     // ---- 설정 저장 ----
     if (url.pathname === "/__settings") {
       if (!pw) return json({ ok: false, msg: "사이트 암호(SITE_PASSWORD)를 먼저 설정해야 서버 저장을 쓸 수 있습니다" }, 403);
@@ -142,7 +149,7 @@ export class Room extends DurableObject {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ auth: false });
+    server.serializeAttachment({ auth: false, id: crypto.randomUUID().slice(0, 8) });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -159,34 +166,68 @@ export class Room extends DurableObject {
 
     if (m.t === "hello") {
       let pin = await this.ctx.storage.get("pin");
-      if (m.role === "ctl") {
+      a.role = m.role === "ctl" ? "ctl" : m.role === "cam" ? "cam" : "view";
+      a.studio = a.role === "ctl" && !!m.studio;
+      if (a.role === "ctl") {
         // 첫 컨트롤러가 PIN을 정함. 이후에는 PIN이 맞아야 입력 가능.
         if (!pin && m.pin) { pin = String(m.pin); await this.ctx.storage.put("pin", pin); }
         if (pin && String(m.pin) === pin) a.auth = true;
         else ws.send(JSON.stringify({ t: "err", msg: "PIN이 맞지 않습니다" }));
+      } else if (a.role === "cam") {
+        // 휴대폰 카메라: 방을 만든 컨트롤러의 PIN이 맞아야 영상 신호를 주고받을 수 있음 (경기 기록은 못 바꿈)
+        if (pin && String(m.pin) === pin) a.auth = true;
+        else ws.send(JSON.stringify({ t: "err", msg: pin ? "PIN이 맞지 않습니다" : "경기방이 아직 없습니다 — 기록 컨트롤에서 먼저 만드세요" }));
       }
       ws.serializeAttachment(a);
-      const s = await this.ctx.storage.get("state");
-      ws.send(s ? `{"t":"state","s":${s}}` : '{"t":"empty"}');
-      ws.send(JSON.stringify({ t: "auth", ok: !!a.auth }));
+      if (a.role !== "cam") {
+        const s = await this.ctx.storage.get("state");
+        ws.send(s ? `{"t":"state","s":${s}}` : '{"t":"empty"}');
+      }
+      ws.send(JSON.stringify({ t: "auth", ok: !!a.auth, id: a.id }));
+      // 스튜디오가 새로 들어오면 휴대폰 카메라들에게 다시 연결하라고 알림
+      if (a.studio && a.auth) this.relay(a, { type: "studio-hello" }, (b) => b.role === "cam");
       this.peers();
       return;
     }
 
+    if (m.t === "sig") {
+      // 휴대폰 카메라 ↔ 방송 스튜디오 WebRTC 신호 중계 (영상 자체는 서버를 거치지 않음)
+      if (!a.auth || (a.role !== "cam" && !a.studio)) return;
+      const raw = JSON.stringify(m.data || {});
+      if (raw.length > 64000) return;
+      if (m.to) this.relay(a, m.data, (b) => b.id === m.to);
+      else this.relay(a, m.data, a.role === "cam" ? (b) => b.studio : (b) => b.role === "cam");
+      return;
+    }
+
     if (m.t === "set") {
-      if (!a.auth) { ws.send(JSON.stringify({ t: "err", msg: "입력 권한이 없습니다" })); return; }
+      if (!a.auth || a.role !== "ctl") { ws.send(JSON.stringify({ t: "err", msg: "입력 권한이 없습니다" })); return; }
       const s = JSON.stringify(m.s);
       if (s.length > 1500000) { ws.send(JSON.stringify({ t: "err", msg: "데이터가 너무 큽니다" })); return; }
       await this.ctx.storage.put("state", s);
       const out = `{"t":"state","s":${s}}`;
       for (const w of this.ctx.getWebSockets()) {
-        if (w !== ws) { try { w.send(out); } catch (e) {} }
+        if (w === ws) continue;
+        const b = w.deserializeAttachment() || {};
+        if (b.role === "cam") continue;
+        try { w.send(out); } catch (e) {}
       }
     }
   }
 
+  relay(from, data, match) {
+    const out = JSON.stringify({ t: "sig", from: from.id, data });
+    for (const w of this.ctx.getWebSockets()) {
+      const b = w.deserializeAttachment() || {};
+      if (b.id === from.id || !b.auth || !match(b)) continue;
+      try { w.send(out); } catch (e) {}
+    }
+  }
+
   async webSocketClose(ws, code, reason) {
+    const a = ws.deserializeAttachment() || {};
     try { ws.close(code, reason); } catch (e) {}
+    if (a.role === "cam" && a.auth) this.relay(a, { type: "bye" }, (b) => b.studio);
     this.peers();
   }
 
