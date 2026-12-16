@@ -70,3 +70,13 @@ export function probeStream(file) {
   const keyTimes = [...kf.matchAll(/pts_time:([\d.]+)/g)].map((m) => +m[1]);
   return { vcodec: v?.[1], width: +v?.[2], height: +v?.[3], fps: +v?.[4], acodec: a?.[1], keyTimes };
 }
+
+// 실수 방지 버튼(data-hold)은 길게 눌러야 동작
+export async function hold(page, sel, ms = 1100) {
+  await page.locator(sel).hover();
+  await page.mouse.down();
+  await page.waitForTimeout(ms);
+  await page.mouse.up();
+}
+// 방송 스튜디오 탭: "air"(방송) / "prep"(준비)
+export const stab = (page, t) => page.click(`[data-stab="${t}"]`);

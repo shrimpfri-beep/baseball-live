@@ -1,6 +1,6 @@
 // 휴대폰 무선 카메라: 휴대폰 브라우저 → (경기방 신호) → 방송 스튜디오 CAM 슬롯, ON AIR 표시, 끊김·PIN 차단
 import { test, expect, devices } from "@playwright/test";
-import { openMode, autoAccept, collectErrors, createRoom } from "./helpers.mjs";
+import { openMode, autoAccept, collectErrors, createRoom, stab } from "./helpers.mjs";
 
 const camCfg = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("bbcast-studio2") || "{}").cams || []);
 
@@ -15,6 +15,7 @@ test("휴대폰 카메라가 무선으로 스튜디오 CAM 4에 들어오고 ON 
   const studio = await lapCtx.newPage();
   collectErrors(studio, "studio", errs); autoAccept(studio);
   await openMode(studio, "studio");
+  await stab(studio, "prep");
   await expect(studio.locator("#phoneBox")).toContainText("QR로 연결");
   await expect(studio.locator("#ts-c4")).toContainText("사용 안 함");
   // QR 창
@@ -67,6 +68,7 @@ test("휴대폰 카메라가 무선으로 스튜디오 CAM 4에 들어오고 ON 
   await ph.click("#cgo");
   await expect(ph.locator("#cwarn")).toContainText("다른 카메라가 쓰는 중", { timeout: 15000 });
   await expect(studio.locator("#phoneBox")).toContainText("다른 장치 사용 중");
+  await stab(studio, "prep");
   await studio.selectOption('[data-cc="2:dev"]', "phone");
   await expect(studio.locator("#ts-c3")).toContainText("×", { timeout: 10000 });
   await expect(ph.locator("#cwarn")).not.toContainText("다른 카메라가 쓰는 중", { timeout: 8000 });

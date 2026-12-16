@@ -1,6 +1,6 @@
 // 기록 컨트롤: 라인업 일괄 입력 → 타석 기록 → 통계·기록지
 import { test, expect } from "@playwright/test";
-import { openMode, autoAccept, collectErrors, readState } from "./helpers.mjs";
+import { openMode, autoAccept, collectErrors, readState, hold } from "./helpers.mjs";
 
 test("라인업 입력과 타석 기록이 통계·기록지에 반영된다", async ({ page }) => {
   const errs = [];
@@ -29,7 +29,7 @@ test("라인업 입력과 타석 기록이 통계·기록지에 반영된다", a
   expect(T.roster.find((p) => p.id === T.lineup[0].pid).name).toBe("김하늘");
 
   // 경기 종료 → 기록지
-  await page.click('[data-act="end"]');
+  await hold(page, '[data-act="end"]');
   await expect(page.locator("#repArea")).toContainText("홈런(3타점)");
   await expect(page.locator("#repArea")).toContainText("김하늘");
   expect(errs).toEqual([]);

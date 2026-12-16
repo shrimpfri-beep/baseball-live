@@ -24,7 +24,6 @@ test("휴대폰 입력이 경기방을 거쳐 컨트롤·오버레이에 반영�
   await expect(ph.locator("#mNet")).toContainText("🟢", { timeout: 15000 });
 
   await ph.click('[data-m="act:ball"]');
-  await ph.click('[data-m="res"]');
   await ph.click('[data-m="pa:2B"]');
   await lap.waitForTimeout(1500);
 

@@ -12,7 +12,25 @@
 /* =========================================================
    DESIGN TOKENS
    ========================================================= */
-:root{--font:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;--ball:#22c55e;--strike:#facc15;--out:#ef4444}
+:root{--font:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;--ball:#22c55e;--strike:#facc15;--out:#ef4444;
+  /* 조작 화면 색 체계: 색 하나 = 뜻 하나 (docs/설계서.md '조작 화면 디자인') */
+  --c-ball:#22C55E;--c-str:#FACC15;--c-out:#DC2626;--c-out2:#B91C1C;--c-hit:#2563EB;--c-onb:#0F766E;--c-run:#F59E0B;--c-gfx:#7C3AED;--c-pgm:#FF1F3D;--c-pvw:#22C55E;--c-rep:#DB2777;
+  --c-bg:#0B0F17;--c-surf:#151B26;--c-btn:#1F2633;--c-line:#263042;--c-fg:#E6EBF2;--c-mute:#93A0B4;--c-sel:#E6EBF2;--c-selfg:#0B0F17}
+/* 버튼 뜻별 색 (PC·스튜디오·휴대폰 공용) */
+.k-ball{background:var(--c-ball)!important;border-color:var(--c-ball)!important;color:#04210F!important}
+.k-str{background:var(--c-str)!important;border-color:var(--c-str)!important;color:#2A2200!important}
+.k-hit{background:var(--c-hit)!important;border-color:var(--c-hit)!important;color:#fff!important}
+.k-onb{background:var(--c-onb)!important;border-color:var(--c-onb)!important;color:#fff!important}
+.k-out{background:var(--c-out)!important;border-color:var(--c-out)!important;color:#fff!important}
+.k-out2{background:var(--c-out2)!important;border-color:var(--c-out2)!important;color:#fff!important}
+.k-run{background:var(--c-run)!important;border-color:var(--c-run)!important;color:#2A1800!important}
+.k-rep{border-color:var(--c-rep)!important;color:#FBCFE8!important}.k-rep.on{background:var(--c-rep)!important;color:#fff!important}
+.k-gfx.on{background:var(--c-gfx)!important;border-color:var(--c-gfx)!important;color:#fff!important}
+.danger{background:var(--c-surf)!important;color:#FCA5A5!important;border:2px dashed var(--c-out)!important}
+/* 길게 눌러야 실행되는 위험 버튼: 누르는 동안 빨갛게 차오름 */
+[data-hold]{position:relative;overflow:hidden}
+[data-hold].holding::after{content:'';position:absolute;inset:0;background:rgba(220,38,38,.5);transform-origin:left;animation:holdfill var(--hold,1000ms) linear forwards;pointer-events:none}
+@keyframes holdfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .stage[data-theme="dark"]{--bg:rgba(11,18,32,.93);--bg2:rgba(255,255,255,.07);--fg:#fff;--muted:rgba(255,255,255,.35);--line:rgba(255,255,255,.12);--accent:#facc15;--accent-fg:#111}
 .stage[data-theme="light"]{--bg:rgba(255,255,255,.96);--bg2:rgba(15,23,42,.06);--fg:#0b1220;--muted:rgba(15,23,42,.3);--line:rgba(15,23,42,.12);--accent:#0b1220;--accent-fg:#fff}
 .stage[data-theme="navy"]{--bg:rgba(10,31,68,.94);--bg2:rgba(255,255,255,.08);--fg:#fff;--muted:rgba(255,255,255,.35);--line:rgba(255,255,255,.14);--accent:#d4af37;--accent-fg:#0a1f44}
@@ -131,10 +149,10 @@ body.mode-overlay .viewport,body.mode-stage .viewport{position:fixed;inset:0}
 .c-head h1{font-size:16px;margin:0 8px 0 0;font-weight:800}
 .tabs{display:flex;gap:4px}
 .tab{font:inherit;font-size:14px;font-weight:800;background:none;border:0;color:#8b949e;padding:9px 14px;border-radius:8px;cursor:pointer}
-.tab.on{background:#1f6feb;color:#fff}
+.tab.on{background:var(--c-sel);color:var(--c-selfg)}
 .sp{flex:1}
 .page{display:none;padding:12px}.page.on{display:block}
-.live{display:grid;grid-template-columns:minmax(340px,.85fr) minmax(0,1.15fr);gap:12px}
+.live{display:grid;grid-template-columns:minmax(340px,.62fr) minmax(0,1.38fr);gap:12px}
 @media(max-width:1000px){.live{grid-template-columns:1fr}}
 .panel{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:12px;margin-bottom:12px}
 .panel h3{margin:0 0 8px;font-size:12px;color:#8b949e;font-weight:800;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
@@ -142,7 +160,18 @@ body.mode-overlay .viewport,body.mode-stage .viewport{position:fixed;inset:0}
 .preview .viewport{position:absolute;inset:0}
 .btn{font-family:inherit;border:1px solid #30363d;background:#21262d;color:#e6edf3;border-radius:9px;padding:8px 11px;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;user-select:none;white-space:nowrap}
 .btn:hover{filter:brightness(1.25)}.btn:active{transform:translateY(1px)}
-.btn.on{background:#1f6feb;border-color:#1f6feb}
+.btn.on{background:var(--c-sel);border-color:var(--c-sel);color:var(--c-selfg)}
+/* 버튼 크기 등급: t1 매 투구 · t2 매 타석 · t3 이닝마다 · 위험 버튼은 danger + 길게 누르기 */
+.btn.t1{min-height:96px;font-size:30px;font-weight:900;border-radius:12px}.btn.t1 kbd{font-size:14px}
+.btn.t2{min-height:60px;font-size:19px;font-weight:900;padding:6px 4px;white-space:normal;word-break:keep-all;line-height:1.15}
+@media(max-width:1500px){.btn.t2{font-size:16px}.btn.t2 kbd{font-size:10px;padding:0 4px}}
+.btn.t3{min-height:52px;font-size:17px;font-weight:800}
+.pitch{margin-bottom:10px}
+.resg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:10px;margin-bottom:10px}.resg .panel{margin:0;padding:10px}
+.resg h4{margin:0 0 6px;font-size:12px;font-weight:800;display:flex;gap:8px;align-items:center}
+.bot{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}.bot .panel{margin:0}
+.util{display:flex;flex-direction:column;gap:8px}.util .endb{margin-top:auto;min-height:44px}
+@media(max-width:1300px){.resg{grid-template-columns:1fr 1fr}.resg .og{grid-column:span 2}.bot{grid-template-columns:1fr}}
 .btn.xl{font-size:22px;padding:16px 8px;border-radius:12px}
 .btn.lg{font-size:16px;padding:12px 6px}
 .btn.sm{padding:4px 8px;font-size:12px}
@@ -288,11 +317,25 @@ body.mode-m{background:#0d1117;color:#e6edf3;overscroll-behavior:none;-webkit-us
 body.mode-m button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:1px solid #30363d;background:#21262d;color:#e6edf3;border-radius:14px;font-weight:800;cursor:pointer;font-size:16px}
 body.mode-m button:active{transform:scale(.96);filter:brightness(1.35)}
 body.mode-m button.b{background:#0c4a8f;border-color:#1f6feb}body.mode-m button.g{background:#196c2e;border-color:#238636}
+body.mode-m button.danger{background:#151B26;color:#FCA5A5;border:2px dashed #DC2626}
 body.mode-m button.y{background:#7d6608;border-color:#9e6a03}body.mode-m button.r{background:#8e1519;border-color:#da3633}
 body.mode-m button.p{background:#5b2a86;border-color:#8957e5}body.mode-m button.on{background:#1f6feb;border-color:#58a6ff}
 body.mode-m input,body.mode-m select{font-size:16px;padding:12px;user-select:text;-webkit-user-select:text}
-.m{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 10px calc(env(safe-area-inset-bottom) + 10px);gap:8px;max-width:560px;margin:0 auto}
-.m-top{display:flex;align-items:center;gap:6px;padding-top:8px;font-size:12px;font-weight:700;color:#8b949e}
+.m{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 0;max-width:560px;margin:0 auto}
+.m-main{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:0 10px 10px}
+.m-nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #263042;background:#0E131D;padding-bottom:env(safe-area-inset-bottom)}
+body.mode-m .m-nav button{border:0;border-radius:0;background:none;color:#93A0B4;height:58px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+body.mode-m .m-nav button.on{color:#fff}body.mode-m .m-nav button i{font-style:normal;font-size:18px;line-height:1}
+.m-bases{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+body.mode-m .m-bases button{height:46px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0 4px;overflow:hidden}
+.m-bases span{font-size:11px;opacity:.75}.m-bases b{font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.mode-m .m-bases button.on{background:var(--c-run);border-color:var(--c-run);color:#2A1800}
+.m-res{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+body.mode-m .m-res button{height:54px;font-size:15px;padding:0 2px;word-break:keep-all;line-height:1.1}
+@media (max-height:780px){.m-main{gap:6px}.m-top{padding-top:4px}.m-sit{padding:6px 12px}.mi{font-size:30px}.ms div{font-size:15px}.ms b{font-size:21px}.mc .d{width:12px;height:12px}
+  .m-bat{padding:4px}.mb-l{display:none}.mb-n{font-size:17px}body.mode-m .m-bases button{height:40px}.m-pitch button{height:72px!important}
+  body.mode-m .m-res button{height:46px;font-size:14px}.m-bar button{height:44px}body.mode-m .m-nav button{height:52px}}
+.m-top{display:flex;align-items:center;gap:6px;padding:8px 10px 0;font-size:12px;font-weight:700;color:#8b949e}
 .m-top .sp{flex:1}.m-top button.sm{padding:8px 12px;font-size:14px;border-radius:10px}
 .m-sit{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;background:#161b22;border:1px solid #30363d;border-radius:14px;padding:10px 14px}
 .mi{font-size:36px;font-weight:900;line-height:1}.mi small{font-size:16px;margin-left:2px}
@@ -317,7 +360,7 @@ body.mode-m .mbase.on{background:#facc15;color:#111;border-color:#facc15}
 .mhome{position:absolute;left:50%;top:88%;transform:translate(-50%,-50%);font-size:20px;text-align:center}
 .mhome em{font-style:normal;font-size:12px;font-weight:800;background:#f0883e;color:#111;padding:3px 10px;border-radius:999px}
 .m-pitch{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px}
-.m-pitch button{height:76px;font-size:22px}
+.m-pitch button{height:88px;font-size:23px}
 body.mode-m .m-hit{height:62px;font-size:21px}
 .m-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .m-bar button{height:52px;font-size:14px}
@@ -348,7 +391,18 @@ body.mode-m dialog{width:94vw}
 /* =========================================================
    BROADCAST STUDIO
    ========================================================= */
-.studio{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,.8fr);gap:12px;padding:12px}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;padding:12px}
+.studio[hidden]{display:none}
+.studio.prep{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-items:start}.studio.prep .panel{margin:0}
+.pp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ppl{font-size:13px;font-weight:900;margin:0 0 5px;display:flex;gap:8px;white-space:nowrap;overflow:hidden}.ppl.pv{color:var(--c-pvw)}.ppl.pg{color:#ff5a6e}
+.prog.pvwb{border:3px solid var(--c-pvw)}.btn.pgmb{box-shadow:inset 0 0 0 3px var(--c-pgm)}.prog.pgmb{border:3px solid var(--c-pgm)}
+.pvhint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;line-height:1.5;text-align:center;padding:16px;font-size:14px;color:#c9d1d9;background:rgba(11,15,23,.85)}
+.ftbtag{position:absolute;left:12px;top:12px;line-height:1;background:#000;color:#fff;border:1px solid #fff;font-weight:900;font-size:13px;padding:7px 10px;border-radius:6px;display:none}.ftbtag.on{display:block}
+#takeBtn{min-width:260px;font-size:20px;padding:14px 18px;background:var(--c-sel);border-color:var(--c-sel);color:var(--c-selfg);font-weight:900}
+#takeBtn.fire{animation:fire .45s}@keyframes fire{0%{background:var(--c-pgm);color:#fff}100%{background:var(--c-sel)}}
+.amb{display:flex;align-items:center;gap:8px}.amb .meter{flex:1;margin:0;height:12px}.amw{font-size:12px;font-weight:800;color:#f85149;margin-top:6px;min-height:16px}
+.qcap{display:flex;flex-direction:column;gap:5px}.qcap button{padding:6px 10px;justify-content:flex-start;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.qcap button.live{background:var(--c-gfx);border-color:var(--c-gfx)}
 @media(max-width:1100px){.studio{grid-template-columns:1fr}}
 .prog{position:relative;border-radius:12px;overflow:hidden;border:1px solid #30363d;background:#000;line-height:0}
 .prog canvas{width:100%;height:auto;display:block;aspect-ratio:16/9}
@@ -356,7 +410,7 @@ body.mode-m dialog{width:94vw}
 .onair.on{background:#da3633;color:#fff;animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.75}}
 .stats{font-size:13px;color:#8b949e;padding:8px 4px 12px;font-variant-numeric:tabular-nums}
-.golive #goBtn{width:100%;font-size:22px;padding:18px;border-radius:12px;background:#da3633;border-color:#f85149}
+.golive #goBtn{width:100%;font-size:21px;padding:14px;border-radius:12px;background:#da3633;border-color:#f85149}
 .golive #goBtn.stop{background:#30363d;border-color:#484f58}
 .golive #goBtn:disabled{opacity:.45;cursor:not-allowed}
 .golive .hint{margin-top:8px}
@@ -366,14 +420,14 @@ body.mode-m dialog{width:94vw}
 .studio code{font-size:11px;color:#f0883e;white-space:pre-wrap}
 
 /* ---------- studio v5 ---------- */
-.studio .side{max-height:calc(100vh - 70px);overflow:auto;position:sticky;top:58px}
+.studio .side{max-height:calc(100vh - 70px);overflow:auto;position:sticky;top:58px}.studio .side .panel{margin-bottom:10px}
 details.panel>summary{font-size:13px;font-weight:800;color:#e6edf3;list-style:none;display:flex;align-items:center;gap:6px}
 details.panel>summary::before{content:'▸';color:#8b949e}details.panel[open]>summary::before{content:'▾'}
 details.panel[open]>summary{margin-bottom:8px}
 .pgmname{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1;background:rgba(0,0,0,.65);color:#fff;font-weight:800;font-size:13px;padding:8px 12px;border-radius:8px;border-left:4px solid #da3633}
-.scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.scenes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}@media(max-width:1500px){.scenes{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .scene{font-family:inherit;text-align:left;background:#21262d;border:2px solid #30363d;color:#e6edf3;border-radius:10px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative;min-height:60px}
-.scene:hover{filter:brightness(1.2)}.scene b{font-size:14px}.scene small{font-size:11px;color:#8b949e}
+.scene:hover{filter:brightness(1.2)}.scene b{font-size:14px;padding-right:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scene small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scene small{font-size:11px;color:#8b949e}
 .scene kbd,.tile kbd,.camrow kbd,.sct kbd{font-family:inherit;font-size:11px;background:#0d1117;border:1px solid #30363d;padding:0 5px;border-radius:4px;color:#8b949e}
 .scene kbd{position:absolute;top:6px;right:6px}
 .scene.pgm{border-color:#f85149;background:#3d1214}.scene.pvw{border-color:#3fb950;background:#12301b}
@@ -913,7 +967,7 @@ function addRun(g,n){ensure(g);const t=batT(g),i=g.inning-1;g.line[t][i]=Math.ma
 function score(g,pid){addRun(g,1);if(pid)st(pid).r++;ps(curPid(g)).r++;return 1}
 const resetCount=g=>{g.balls=0;g.strikes=0};
 function nextBatter(g,d=1){const t=batT(g),n=S.teams[t].lineup.length;g.bi[t]=((g.bi[t]+d)%n+n)%n}
-function addPlay(text){const g=S.game;S.plays.push({inn:g.inning,half:g.half,text})}
+function addPlay(text){const g=S.game;S.plays.push({inn:g.inning,half:g.half,text,ts:Date.now()})}
 function setEv(text,sub=''){S.view.ev={text,sub,ts:Date.now()}}
 function endHalf(g){
   const t=batT(g),r=g.line[t][g.inning-1]||0;
@@ -1009,6 +1063,7 @@ function doAct(a){
   snap();
   if(k==='pa'||k==='ball'||k==='strike'||k==='foul'){if(!g.started){g.started=true}if(S.view.scene!=='live'&&S.view.scene!=='final')S.view.scene='live'}
   if(k==='pa')doPA(x);
+  else if(k==='advall'){const b=g.bases;if(!b.some(Boolean)){undo.pop();return toast('주자가 없습니다')}for(let i=2;i>=0;i--)if(b[i]&&(i===2||!b[i+1]))runnerAct('adv',i)}
   else if(GAME[k])GAME[k](g);
   else if(k==='run')runnerAct(x,+y);
   else if(k==='scene'){S.view.scene=x;if(x==='live')g.started=true}
@@ -1032,6 +1087,19 @@ function doAct(a){
    ========================================================= */
 function toast(m){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1700)}
 const B=(act,label,cls='',kbd='')=>`<button class="btn ${cls}" data-act="${act}">${label}${kbd?` <kbd>${kbd}</kbd>`:''}</button>`;
+// 위험 버튼(경기 종료·방송 종료·화면 검게): data-hold="밀리초" 동안 누르고 있어야 실행. 짧게 누르면 안내만.
+// 스튜디오 장면 단축키: F5(새로고침)·F11·F12는 브라우저 키라 쓰지 않음. 기록 컨트롤 창에서도 같은 키로 원격 전환.
+const SFK=['F1','F2','F3','F4','F6','F7','F8','F9'];
+const BH=(act,label,ms=1000,cls='')=>`<button class="btn danger ${cls}" data-act="${act}" data-hold="${ms}">${label}</button>`;
+(()=>{let tm=null,el=null;const ms=b=>+b.dataset.hold||1000;
+  const stop=()=>{clearTimeout(tm);tm=null;if(el){el.classList.remove('holding');el=null}};
+  document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-hold]');if(!b||b.disabled||e.button>0)return;stop();el=b;
+    b.style.setProperty('--hold',ms(b)+'ms');b.classList.add('holding');tm=setTimeout(()=>{const x=el;stop();x.dataset.held='1';x.click()},ms(b))},true);
+  ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,stop,true));
+  document.addEventListener('pointerout',e=>{if(el&&e.target===el&&!el.contains(e.relatedTarget))stop()},true);
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-hold]');if(!b)return;if(b.dataset.held){delete b.dataset.held;return}
+    e.stopImmediatePropagation();e.preventDefault();toast(`실수 방지: ${(ms(b)/1000).toFixed(0)}초 동안 길게 누르세요`)},true);
+})();
 const ADJ=(key,label,val)=>`<div class="it"><span>${label}</span><span class="row" style="gap:3px">${B(`adj:${key}:-1`,'−','sm')}<span class="v">${val}</span>${B(`adj:${key}:1`,'+','sm')}</span></div>`;
 const posOpts=(sel,list=POS)=>list.map(([c,k])=>`<option value="${c}" ${c===sel?'selected':''}>${c} ${k}</option>`).join('');
 
@@ -1178,7 +1246,7 @@ if(MODE==='studio'){
   const ENCL={x264:'소프트웨어 x264 (호환성 최고)',nvenc:'NVIDIA 그래픽카드 (NVENC)',qsv:'인텔 내장그래픽 (QuickSync)',amf:'AMD 그래픽카드 (AMF)',vt:'Mac 하드웨어 (VideoToolbox)'};
   const GFX={pre:'경기 전 (라인업)',live:'경기 중',break:'공수교대',final:'경기 종료'};
   const TRANS={cut:'✂ 컷',fade:'◐ 디졸브',wipe:'▶ 와이프',stinger:'⚾ 스팅어'};
-  const SKEYS=['q','w','e','r','a','s','d','f','z','x','c','v'];
+  const MAXSC=12; // 장면은 12개까지, 단축키(SFK)는 앞의 8개
   const DEF_CAMS=()=>[
     {id:'c1',name:'CAM 1',dev:'',res:1080,zoom:1,px:0,py:0,mirror:false,flip:false},
     {id:'c2',name:'CAM 2',dev:'',res:1080,zoom:1,px:0,py:0,mirror:false,flip:false},
@@ -1197,7 +1265,7 @@ if(MODE==='studio'){
   const old=JSON.parse(localStorage.getItem('bbcast-studio')||'{}');
   const CFG=Object.assign({server:SERVERS[0][0],custom:'',key:'',saveKey:true,preset:'1080p30',vb:8000,ab:128,enc:'x264',mic:'',gain:1,muted:false,yt:''},
     Object.fromEntries(['server','custom','key','saveKey','preset','vb','ab','enc','mic','gain','yt'].filter(k=>old[k]!==undefined&&old[k]!==null).map(k=>[k,old[k]])),
-    {cams:DEF_CAMS(),scenes:DEF_SCENES(),trans:'fade',ms:600,mode:'direct',autoFollow:true,autoWide:false,wideCam:'c2',wideSec:4,failover:true},
+    {cams:DEF_CAMS(),scenes:DEF_SCENES(),trans:'fade',ms:600,mode:'direct',autoFollow:true,autoWide:false,wideCam:'c2',wideSec:4,failover:true,repOn:false,repPre:10,repPost:1,repRate:0.5},
     JSON.parse(localStorage.getItem('bbcast-studio2')||'{}'));
   if(!isFinite(+CFG.gain))CFG.gain=1;
   // 이전 버전에서 미리 적혀 있던 카메라·장면 이름은 한 번만 기본값(CAM 1~5)으로 바꿈
@@ -1211,62 +1279,77 @@ if(MODE==='studio'){
   const camName=id=>id==='slate'?'대기 화면':id?((camOf(id)||{}).name||id):'없음';
 
   document.getElementById('app').innerHTML=`
-  <div class="c-head"><h1>🎬 방송 스튜디오</h1><span class="hint">카메라 5대 · 장면 전환 · 유튜브 직접 송출</span><span class="sp"></span>
+  <div class="c-head"><h1>🎬 방송 스튜디오</h1>
+    <div class="tabs"><button class="tab on" data-stab="air">🔴 방송 중</button><button class="tab" data-stab="prep">⚙️ 준비 (카메라·장면·송출 설정)</button></div><span class="sp"></span>
     <span id="hlp" class="net"></span><span id="net" class="net"></span><button class="btn" id="openCtl">🎛 기록 컨트롤 열기</button></div>
-  <div class="studio">
+  <div class="studio" id="stAir">
     <section>
-      <div class="prog"><canvas id="pgm" width="1920" height="1080"></canvas>
-        <div class="onair" id="onair">● LIVE <span id="tm">00:00:00</span></div><div class="pgmname" id="pgmName"></div></div>
+      <div class="pp">
+        <div><div class="ppl pv" id="pvwLbl">PVW 다음 화면</div>
+          <div class="prog pvwb"><canvas id="pvw" width="960" height="540"></canvas><div class="pvhint" id="pvwHint"></div></div></div>
+        <div><div class="ppl pg"><span id="pgmLbl">PGM 방송 중</span></div>
+          <div class="prog pgmb"><canvas id="pgm" width="1920" height="1080"></canvas>
+          <div class="onair" id="onair">● LIVE <span id="tm">00:00:00</span></div><div class="ftbtag" id="ftbTag">■ 화면 검게 (FTB)</div><div class="pgmname" id="pgmName"></div></div></div>
+      </div>
       <div class="stats" id="stats">대기 중 — 방송 시작 전입니다</div>
-      <div class="panel"><h3>장면 <span class="hint" style="font-weight:600">카메라 + 그래픽 조합 · 키보드 Q W E R / A S D F</span></h3>
+      <div class="panel"><h3>카메라 <span class="hint" style="font-weight:600">클릭 또는 1~5 키 = 카메라만 바꾸기 (그래픽 유지) · 빨강 = 방송 중 · 초록 = 다음</span></h3><div class="tiles" id="tiles"></div></div>
+      <div class="panel"><h3>장면 <span class="hint" style="font-weight:600">카메라 + 그래픽 조합 · 키보드 ${SFK.join(' ')} (F5는 새로고침이라 비움)</span></h3>
         <div class="scenes" id="scenes"></div>
         <div class="transbar">
           <div class="row" id="transBtns"></div>
           <label class="row" style="font-size:12px;color:#8b949e;gap:6px">시간 <input type="range" id="tms" min="200" max="2000" step="100" style="width:110px"> <b id="tmsV" style="color:#e6edf3;width:44px"></b></label>
-          <span class="sp"></span>
           <div class="row" id="modeBtns"></div>
-          <button class="btn g" id="takeBtn">▶ 전환 <kbd>Space</kbd></button>
+          <span class="sp"></span>
+          <button class="btn k-rep" id="repBtn" title="방금 장면 느리게 다시 보기">⏪ 리플레이 <kbd>B</kbd></button>
+          <button class="btn" id="cutBtn" title="효과 없이 바로">✂ 즉시 컷 <kbd>Enter</kbd></button>
+          <button class="btn" id="takeBtn">▶ 전환 <kbd>Space</kbd></button>
         </div></div>
-      <div class="panel"><h3>카메라 <span class="hint" style="font-weight:600">클릭 또는 1~5 키 = 카메라만 바꾸기 (그래픽 유지)</span></h3><div class="tiles" id="tiles"></div></div>
-      <div class="panel"><h3>중계 그래픽</h3><div class="grid g4" id="gfxScenes"></div><div class="row" id="togs" style="margin-top:8px"></div>
-        <input id="ticker" placeholder="하단 자막 내용 (입력 후 '하단 자막' 켜기)" style="width:100%;margin-top:8px"></div>
       <div class="panel"><h3>💬 예능 자막 <span class="hint" style="font-weight:600">카드의 ▶ = 바로 송출 · Esc = 내리기 · 카드를 누르면 오른쪽에서 문구·디자인 스타일 수정</span></h3><div id="capMount"></div></div>
     </section>
     <section class="side">
-      <div class="panel golive"><button class="btn" id="goBtn">🔴 방송 시작</button><div class="hint" id="goMsg"></div></div>
+      <div class="panel golive"><button class="btn" id="goBtn">🔴 방송 시작</button>
+        <button class="btn danger" id="ftbBtn" data-hold="1000" style="width:100%;margin-top:8px" title="사고 장면·방송 끝맺음용. 소리는 그대로 나갑니다(필요하면 음소거).">■ 화면 검게 (FTB) — 1초 길게</button><div class="hint" id="goMsg"></div></div>
+      <div class="panel"><h3>소리 <span class="sp"></span><button class="btn sm" id="mute">🔇 음소거</button></h3>
+        <div class="amb"><span style="font-size:12px;color:#8b949e">레벨</span><div class="meter"><i id="meter"></i></div></div><div class="amw" id="amw"></div></div>
+      <div class="panel"><h3>중계 그래픽 <span class="hint" style="font-weight:600">보라 = 방송에 나감</span></h3><div class="grid g2" id="gfxScenes"></div><div class="row" id="togs" style="margin-top:8px"></div>
+        <input id="ticker" placeholder="하단 자막 내용 (입력 후 '하단 자막' 켜기)" style="width:100%;margin-top:8px"></div>
+      <div class="panel"><h3>자막 바로 보내기 <span class="hint" style="font-weight:600">Ctrl+1~6 · Esc 내리기</span></h3><div class="qcap" id="qcap"></div></div>
+    </section>
+  </div>
+  <div class="studio prep" id="stPrep" hidden>
       <details class="panel" open><summary>① 카메라 연결 <span class="sp"></span></summary>
         <div class="row" style="margin:8px 0"><button class="btn sm" id="camAuto">🔍 자동 찾기</button><button class="btn sm" id="camRefresh">↻ 장치 새로고침</button></div>
         <div id="camCfg"></div>
         <div id="phoneBox" class="phbox"></div>
         <p class="hint">캡처카드·웹캠·카메라 앱이 실행·연결돼 있어야 목록에 보입니다. 한 장치는 한 프로그램에서만 열 수 있으니 다른 카메라 앱은 닫으세요.<br>카메라 없이 시험하려면 장치에서 <b>🧪 테스트 화면</b> 또는 <b>🎞 테스트 영상 파일</b>을 고르세요.</p></details>
-      <details class="panel"><summary>② 장면 편집</summary><div id="sceneCfg"></div>
+      <details class="panel" open><summary>② 장면 편집</summary><div id="sceneCfg"></div>
         <div class="row" style="margin-top:8px"><button class="btn sm" id="scAdd">＋ 장면 추가</button><button class="btn sm" id="scReset">기본값으로</button></div></details>
-      <details class="panel"><summary>③ 자동 연출</summary>
+      <details class="panel" open><summary>③ 자동 연출 (1인 중계 권장)</summary>
         <label class="chk"><input type="checkbox" id="autoFollow"> 그래픽 장면 연동 — 공수교대·경기 전·종료가 되면 해당 장면으로 자동 전환, 첫 투구 시 기본 장면 복귀</label>
         <label class="chk"><input type="checkbox" id="autoWide"> 타구 후 넓은 화면 — 안타·아웃 등 결과 입력 시 <select id="wideCam"></select> 로 <input type="number" id="wideSec" min="2" max="15" style="width:56px">초 → 원래 화면 복귀</label>
+        <label class="chk"><input type="checkbox" id="repOn"> ⏪ 리플레이 녹화 — 최근 약 40초를 메모리에 계속 녹화 (그래픽 제외 화면, 약 20MB)</label>
+        <div class="row" style="font-size:12px;gap:6px;margin:2px 0 6px 26px">입력 <input type="number" id="repPre" min="3" max="30" style="width:52px">초 전 ~ <input type="number" id="repPost" min="0" max="10" style="width:52px">초 후 · 속도 <select id="repRate"><option value="0.5">0.5배</option><option value="0.75">0.75배</option><option value="1">1배</option></select> <span id="repInfo" class="hint"></span></div>
         <label class="chk"><input type="checkbox" id="failover"> 장애 자동 전환 — 송출 중인 카메라 신호가 3초 이상 끊기면 다른 카메라로 자동 전환</label></details>
-      <details class="panel"><summary>④ 유튜브 연결</summary>
+      <details class="panel" open><summary>④ 유튜브 연결</summary>
         <label class="f">서버<select id="srv">${SERVERS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
         <input id="srvCustom" placeholder="rtmp(s)://…" style="width:100%;margin-top:6px;display:none">
         <label class="f" style="margin-top:8px">스트림 키<div class="row" style="flex-wrap:nowrap"><input id="key" type="password" placeholder="YouTube Studio › 라이브 스트리밍 › 스트림 키" style="flex:1" autocomplete="off"><button class="btn sm" id="keyShow">보기</button></div></label>
         <label class="chk"><input type="checkbox" id="saveKey"> 이 노트북에 스트림 키 저장</label></details>
-      <details class="panel"><summary>⑤ 화질</summary>
+      <details class="panel" open><summary>⑤ 화질</summary>
         <label class="f">해상도 · 프레임<select id="preset">${Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.l}</option>`).join('')}</select></label>
         <div class="grid g2" style="margin-top:8px"><label class="f">영상 비트레이트 (kbps)<input id="vb" type="number" min="1500" max="51000" step="500"></label>
           <label class="f">소리 비트레이트<select id="ab">${[96,128,160,192].map(n=>`<option value="${n}">${n} kbps</option>`).join('')}</select></label></div>
         <label class="f" style="margin-top:8px">인코더<select id="enc"></select></label>
         <p class="hint" style="margin:6px 0 0">유튜브 권장(CBR · 키프레임 2초 · AAC)을 도우미가 자동 적용합니다. 업로드 속도가 비트레이트의 1.5배 이상이어야 안정적입니다.</p></details>
-      <details class="panel"><summary>⑥ 소리</summary>
+      <details class="panel" open><summary>⑥ 소리</summary>
         <label class="f">마이크 / 오디오 입력<select id="mic"></select></label>
-        <div class="row" style="margin-top:8px"><label class="f" style="flex:1">볼륨 <input id="gain" type="range" min="0" max="3" step="0.05"></label><button class="btn sm" id="mute">🔇 음소거</button></div>
-        <div class="meter"><i id="meter"></i></div>
-        <p class="hint">카메라 HDMI 소리를 쓰려면 캡처카드 오디오(예: "디지털 오디오 인터페이스", "USB Video")를 고르세요.</p></details>
-      <details class="panel"><summary>⑦ 유튜브 시청 화면 확인</summary>
+        <label class="f" style="margin-top:8px">볼륨 <input id="gain" type="range" min="0" max="3" step="0.05"></label>
+        <p class="hint">카메라 HDMI 소리를 쓰려면 캡처카드 오디오(예: "디지털 오디오 인터페이스", "USB Video")를 고르세요. 레벨·음소거는 「방송 중」 화면 오른쪽에 있습니다.</p></details>
+      <details class="panel" open><summary>⑦ 유튜브 시청 화면 확인</summary>
         <div class="row"><input id="ytUrl" placeholder="유튜브 라이브 주소 (https://youtube.com/live/…)" style="flex:1"><button class="btn" id="ytGo">보기</button></div><div id="ytBox"></div>
         <p class="hint">실제 방송은 10~20초 늦게 보입니다.<br><b>송출 테스트 방법:</b> CAM 슬롯을 테스트 화면/영상 파일로 지정 → 유튜브에서 공개 범위 "일부 공개"로 라이브 생성 → 스트림 키 입력 후 방송 시작 → 이 칸에 방송 링크를 넣어 시청자 화면 확인.</p></details>
-      <details class="panel"><summary>⑧ 설정 저장·불러오기</summary><div id="setMount" style="margin-top:8px"></div></details>
+      <details class="panel" open><summary>⑧ 설정 저장·불러오기</summary><div id="setMount" style="margin-top:8px"></div></details>
       <div class="panel hint" id="helpBox"></div>
-    </section>
   </div><div class="toast" id="toast"></div>`;
 
   /* ================= 카메라 런타임 ================= */
@@ -1406,10 +1489,10 @@ if(MODE==='studio'){
     const ox=(w-dw)/2+(+c.px||0)*(dw-w)/2,oy=(h-dh)/2+(+c.py||0)*(dh-h)/2;
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.translate(x+w/2,y+h/2);
     ctx.scale((c.mirror?-1:1)*(c.flip?-1:1),c.flip?-1:1);ctx.translate(-w/2,-h/2);ctx.drawImage(v,ox,oy,dw,dh);ctx.restore()}
-  function layer(src,W,H){drawCam(pctx,src.cam,0,0,W,H);if(src.pip){const k=W/1920,x=1400*k,y=760*k,w=480*k,h=270*k;
-    pctx.save();pctx.shadowColor='rgba(0,0,0,.5)';pctx.shadowBlur=20*k;pctx.fillStyle='#000';pctx.fillRect(x-4*k,y-4*k,w+8*k,h+8*k);pctx.restore();
-    drawCam(pctx,src.pip,x,y,w,h);pctx.fillStyle=(CTH[S.settings.theme]||CTH.dark).ac;pctx.fillRect(x-4*k,y-4*k,w+8*k,4*k);
-    pctx.fillStyle='rgba(0,0,0,.6)';pctx.fillRect(x,y+h-30*k,w,30*k);pctx.fillStyle='#fff';pctx.font=`700 ${18*k}px ${CFONT}`;pctx.textAlign='left';pctx.textBaseline='middle';pctx.fillText(camName(src.pip),x+10*k,y+h-15*k)}}
+  function layer(src,W,H,X=pctx){drawCam(X,src.cam,0,0,W,H);if(src.pip){const k=W/1920,x=1400*k,y=760*k,w=480*k,h=270*k;
+    X.save();X.shadowColor='rgba(0,0,0,.5)';X.shadowBlur=20*k;X.fillStyle='#000';X.fillRect(x-4*k,y-4*k,w+8*k,h+8*k);X.restore();
+    drawCam(X,src.pip,x,y,w,h);X.fillStyle=(CTH[S.settings.theme]||CTH.dark).ac;X.fillRect(x-4*k,y-4*k,w+8*k,4*k);
+    X.fillStyle='rgba(0,0,0,.6)';X.fillRect(x,y+h-30*k,w,30*k);X.fillStyle='#fff';X.font=`700 ${18*k}px ${CFONT}`;X.textAlign='left';X.textBaseline='middle';X.fillText(camName(src.pip),x+10*k,y+h-15*k)}}
   const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
   function stinger(ctx,p){const T=CTH[S.settings.theme]||CTH.dark,cx=-1700+p*5320;
     ctx.save();ctx.translate(cx,540);ctx.transform(1,0,-0.35,1,0,0);
@@ -1417,18 +1500,82 @@ if(MODE==='studio'){
     ctx.restore();
     if(Math.abs(cx-960)<700){ctx.fillStyle=T.af;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 84px ${CFONT}`;ctx.fillText('⚾ '+S.settings.title,cx,520);
       ctx.font=`800 40px ${CFONT}`;ctx.fillText(`${S.teams.away.short}  ${tot(S.game.line.away)} : ${tot(S.game.line.home)}  ${S.teams.home.short}`,cx,610)}}
-  let analyser=null,meterBuf=null;
+  /* ================= 리플레이 (롤링 녹화 → 느린 재생) =================
+     - 그래픽을 얹기 전 화면을 1280×720 캔버스(rcv)에 복사해 녹화 → 리플레이 위에 라이브 그래픽이 겹치지 않음
+     - 2초마다 새 MediaRecorder(조각마다 독립 재생 가능한 WebM), 최근 20조각(약 40초)만 보관
+     - 조각 교체는 워커 타이머(frame)에서 처리, 리플레이 중에는 녹화 중지(리플레이가 다시 녹화되지 않게)
+     - 마킹 = 스튜디오가 새 기록을 받은 시각(노트북 시계) → 휴대폰 시계 오차 무관 */
+  const REPW=1280,REPH=720,rcv=document.createElement('canvas');rcv.width=REPW;rcv.height=REPH;const rctx=rcv.getContext('2d');
+  const repv=document.createElement('video');repv.muted=true;repv.playsInline=true;
+  const RING={on:false,segs:[],rec:null,t0:0,st:null,mt:'',seg:2000,keep:20,bps:4e6};
+  let REP=null,MARKS=[];
+  function ringBegin(){if(!RING.on||REP)return;const ch=[],t0=Date.now();let r;
+    try{r=new MediaRecorder(RING.st,{mimeType:RING.mt,videoBitsPerSecond:RING.bps})}catch(e){RING.on=false;toast('리플레이 녹화를 시작할 수 없습니다');return}
+    r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+    r.onstop=()=>{if(ch.length){RING.segs.push({t0,t1:Date.now(),blob:new Blob(ch,{type:RING.mt||'video/webm'})});while(RING.segs.length>RING.keep)RING.segs.shift()}};
+    r.start();RING.rec=r;RING.t0=t0}
+  function ringCut(){return new Promise(res=>{const r=RING.rec;RING.rec=null;if(!r||r.state==='inactive')return res();r.addEventListener('stop',()=>setTimeout(res,0));try{r.stop()}catch(e){res()}})}
+  function ringStart(){if(RING.on)return;if(typeof MediaRecorder==='undefined')return toast('이 브라우저는 녹화를 지원하지 않습니다');
+    RING.mt=['video/webm;codecs=h264','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    RING.st=RING.st||rcv.captureStream(30);RING.on=true;ringBegin()}
+  function ringStop(){RING.on=false;ringCut();RING.segs=[]}
+  function ringTick(){if(RING.on&&!REP&&RING.rec&&Date.now()-RING.t0>=RING.seg){ringCut();ringBegin()}}
+  const ringMem=()=>RING.segs.reduce((a,x)=>a+x.blob.size,0);
+  // 조각을 순서대로 재생. 조각별 토큰으로 늦게 온 이벤트 무시, 3초간 진행 없으면 다음 조각, 전체 제한 시간
+  function playReplay(v,segs,o){let i=0,url='',done=false,tok=0,sd=0;
+    const wd=setTimeout(finish,segs.reduce((n,x)=>n+(x.t1-x.t0),0)/o.rate+segs.length*1500+3000);
+    function clean(){v.onended=v.onerror=v.onloadeddata=v.ontimeupdate=null;clearTimeout(sd);if(url){URL.revokeObjectURL(url);url=''}}
+    function finish(){if(done)return;done=true;clearTimeout(wd);clean();try{v.pause();v.removeAttribute('src');v.load()}catch(e){}o.onend()}
+    function arm(t,ms){clearTimeout(sd);sd=setTimeout(()=>{if(t===tok)next()},ms)}
+    function next(){clean();if(done)return;if(i>=segs.length)return finish();const t=++tok,skip=()=>{if(t===tok)next()};url=URL.createObjectURL(segs[i++].blob);
+      v.onloadeddata=()=>{if(t!==tok)return;v.defaultPlaybackRate=v.playbackRate=o.rate;v.play().catch(skip);arm(t,3000)};
+      v.ontimeupdate=()=>{if(t===tok)arm(t,3000)};v.onended=skip;v.onerror=skip;arm(t,2500);v.src=url}
+    next();return {stop:finish,get idx(){return i},n:segs.length}}
+  async function replayGo(){if(REP)return replayStop();if(!RING.on)return toast('⏪ 리플레이 녹화가 꺼져 있습니다 (③ 자동 연출)');
+    REP={starting:true};await ringCut();
+    const now=Date.now(),m=MARKS[MARKS.length-1],mk=m&&now-m.t<60000?m:null;
+    const from=mk?mk.t-CFG.repPre*1000:now-CFG.repPre*1000,to=mk?mk.t+CFG.repPost*1000:now;
+    const segs=RING.segs.filter(x=>x.t1>from&&x.t0<to);
+    if(!segs.length){REP=null;ringBegin();return toast('녹화된 장면이 아직 없습니다')}
+    REP={label:mk?mk.text.replace(/^.*? — /,''):'',segs:segs.length,start:performance.now()};
+    REP.p=playReplay(repv,segs,{rate:+CFG.repRate||0.5,onend(){REP=null;ringBegin();updUI();publish()}});
+    toast('⏪ 리플레이'+(mk?': '+mk.text:' (최근 '+CFG.repPre+'초)'));updUI();publish()}
+  function replayStop(){if(REP&&REP.p)REP.p.stop()}
+  function repBadge(ctx,now){const T=CTH[S.settings.theme]||CTH.dark,x=1500,y=40,w=380,h=64,blink=Math.floor(now/600)%2;
+    ctx.save();ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x,y,w,h);ctx.fillStyle=T.ac;ctx.fillRect(x,y,10,h);
+    ctx.fillStyle=blink?'#f85149':'#ff8b84';ctx.beginPath();ctx.arc(x+44,y+h/2,12,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.font=`900 36px ${CFONT}`;ctx.fillText('REPLAY',x+70,y+h/2+1);
+    ctx.font=`800 26px ${CFONT}`;ctx.fillStyle='rgba(255,255,255,.75)';ctx.textAlign='right';ctx.fillText('×'+(+CFG.repRate||0.5),x+w-18,y+h/2+1);
+    if(REP&&REP.label){ctx.font=`700 24px ${CFONT}`;const tw=Math.min(700,ctx.measureText(REP.label).width+40);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x+w-tw,y+h+6,tw,40);
+      ctx.fillStyle='#fff';ctx.fillText(REP.label,x+w-20,y+h+27,660)}
+    ctx.restore()}
+  let analyser=null,meterBuf=null,sndAt=Date.now(),fno=0;
+  const FTB={on:false,a:0,from:0,t0:0};
+  const pvwC=$('pvw'),vctx=pvwC.getContext('2d');
+  function drawPvw(){const W=pvwC.width,H=pvwC.height;vctx.setTransform(1,0,0,1,0,0);
+    if(!PV){vctx.fillStyle='#0b1220';vctx.fillRect(0,0,W,H);return}
+    layer(PV,W,H,vctx);vctx.setTransform(1,0,0,1,0,0);const sc=PV.scene&&CFG.scenes.find(s=>s.id===PV.scene);
+    vctx.fillStyle='rgba(0,0,0,.6)';vctx.fillRect(0,H-34,W,34);vctx.fillStyle='#fff';vctx.font=`800 18px ${CFONT}`;vctx.textAlign='left';vctx.textBaseline='middle';
+    vctx.fillText(sc?`${sc.name} · 그래픽: ${GFX[sc.gfx]}`:`${camName(PV.cam)} (그래픽은 지금 그대로)`,12,H-17)}
   function frame(){const W=pgm.width,H=pgm.height,now=performance.now();for(const id in BARS)drawBars(camOf(id),BARS[id],now);pctx.setTransform(1,0,0,1,0,0);
     let p=1;if(TR){p=Math.min(1,(now-TR.start)/TR.ms);if(p>=1)TR=null}
-    if(!TR)layer(PG,W,H);
+    if(REP&&REP.p){if(repv.readyState>=2&&repv.videoWidth)pctx.drawImage(repv,0,0,W,H)}
+    else if(!TR)layer(PG,W,H);
     else if(TR.type==='fade'){layer(TR.from,W,H);pctx.globalAlpha=ease(p);layer(TR.to,W,H);pctx.globalAlpha=1}
     else if(TR.type==='wipe'){const e=ease(p);layer(TR.from,W,H);pctx.save();pctx.beginPath();pctx.rect(0,0,W*e,H);pctx.clip();layer(TR.to,W,H);pctx.restore();
       pctx.fillStyle=(CTH[S.settings.theme]||CTH.dark).ac;pctx.fillRect(W*e-6*W/1920,0,12*W/1920,H)}
     else layer(p<.5?TR.from:TR.to,W,H);
-    pctx.setTransform(W/1920,0,0,H/1080,0,0);gfx(pctx,now);
+    if(RING.on&&RING.rec&&!REP)rctx.drawImage(pgm,0,0,REPW,REPH);ringTick();
+    pctx.setTransform(W/1920,0,0,H/1080,0,0);gfx(pctx,now);if(REP&&REP.p)repBadge(pctx,now);
     if(TR&&TR.type==='stinger')stinger(pctx,p);
+    {const tg=FTB.on?1:0;if(FTB.a!==tg){const q=Math.min(1,(now-FTB.t0)/700);FTB.a=FTB.from+(tg-FTB.from)*q}
+      if(FTB.a>0){pctx.setTransform(1,0,0,1,0,0);pctx.fillStyle=`rgba(0,0,0,${FTB.a})`;pctx.fillRect(0,0,W,H)}}
+    if((++fno&1)===0)drawPvw();
     if(analyser){analyser.getByteTimeDomainData(meterBuf);let pk=0;for(let i=0;i<meterBuf.length;i+=4)pk=Math.max(pk,Math.abs(meterBuf[i]-128));
-      const m=$('meter');m.style.width=Math.min(100,pk/128*160)+'%';m.style.background=pk>115?'#f85149':pk>80?'#d29922':'#3fb950'}
+      const m=$('meter');m.style.width=Math.min(100,pk/128*160)+'%';m.style.background=pk>115?'#f85149':pk>80?'#d29922':'#3fb950';
+      if(pk>4&&!CFG.muted)sndAt=Date.now()}
+    if(fno%15===0){const q=Math.round((Date.now()-sndAt)/1000),w=CFG.muted?'🔇 음소거 중 — 방송에 소리가 나가지 않습니다':CFG.mic==='none'?'소리 입력 없음 (준비 › ⑥ 소리)':q>=8?`⚠ 소리 신호 없음 ${q}초 — 마이크·케이블을 확인하세요`:'';
+      if($('amw').textContent!==w)$('amw').textContent=w}
     if(live)$('tm').textContent=fmtT(Date.now()-startAt)}
   const ticker=new Worker(URL.createObjectURL(new Blob(['let t;onmessage=e=>{clearInterval(t);t=setInterval(()=>postMessage(0),1000/e.data)}'],{type:'text/javascript'})));
   ticker.onmessage=frame;
@@ -1438,26 +1585,31 @@ if(MODE==='studio'){
   /* ================= 장면 전환 ================= */
   let lastFollow=S.view.scene,lastPlays=S.plays.length,lastReq=(S.view.sreq||{}).ts||0;
   function applyGfx(sc){S.view.scene=sc.gfx;S.view.showBatter=!!sc.bat;S.view.showLine=!!sc.line;if(sc.gfx==='live')S.game.started=true;lastFollow=sc.gfx;commit()}
-  function go(t,opt={}){const type=opt.type||CFG.trans,ms=type==='cut'?0:+CFG.ms;
+  function go(t,opt={}){if(REP&&REP.p)replayStop(); // 리플레이 중 화면을 바꾸면 즉시 라이브 복귀
+    const type=opt.type||CFG.trans,ms=type==='cut'?0:+CFG.ms;
     const to={cam:t.cam,pip:t.pip||''};
     if(ms>0)TR={from:{cam:PG.cam,pip:PG.pip},to,type,ms,start:performance.now()};else TR=null;
     PG={...to,scene:t.scene||''};PV=null;
     if(t.scene&&!opt.noGfx){const sc=CFG.scenes.find(s=>s.id===t.scene);if(sc){if(type==='stinger')setTimeout(()=>applyGfx(sc),ms/2);else applyGfx(sc)}}
     publish();updUI();sendTally()}
   const sceneTarget=sc=>({cam:sc.cam,pip:sc.pip,scene:sc.id});
-  function pick(t){if(CFG.mode==='pvw'){PV=t;updUI()}else go(t)}
-  function take(){if(PV)go(PV)}
+  function pick(t){if(CFG.mode==='pvw'){PV=t;updUI();sendTally()}else go(t)}
+  function take(cut){if(!PV)return;const b=$('takeBtn');b.classList.remove('fire');void b.offsetWidth;b.classList.add('fire');go(PV,cut?{type:'cut'}:{})}
+  function setFtb(on){FTB.from=FTB.a;FTB.t0=performance.now();FTB.on=on;$('ftbTag').classList.toggle('on',on);
+    const b=$('ftbBtn');b.textContent=on?'▶ 화면 다시 켜기':'■ 화면 검게 (FTB) — 1초 길게';b.dataset.hold=on?'300':'1000';toast(on?'■ 방송 화면을 검게 했습니다':'▶ 방송 화면을 다시 켰습니다')}
   let pubJ='';
-  function publish(){const v={pgm:PG.scene,cam:PG.cam,scenes:CFG.scenes.map(s=>({id:s.id,name:s.name})),cams:CFG.cams.filter(c=>c.dev&&c.dev!=='none').map(c=>({id:c.id,name:c.name}))};
+  function publish(){const v={pgm:PG.scene,cam:PG.cam,scenes:CFG.scenes.map(s=>({id:s.id,name:s.name,...(s.gfx==='final'?{fin:1}:{})})),cams:CFG.cams.filter(c=>c.dev&&c.dev!=='none').map(c=>({id:c.id,name:c.name})),rep:RING.on?(REP?2:1):0};
     const j=JSON.stringify(v);if(j===pubJ)return;pubJ=j;S.view.studio=v;commit(true)}
   function onState(){ // 다른 기기·창에서 상태가 바뀌었을 때
     const v=S.view;
     if(v.sreq&&v.sreq.ts>lastReq){lastReq=v.sreq.ts;if(v.sreq.t==='scene'){const sc=CFG.scenes.find(s=>s.id===v.sreq.id);if(sc)go(sceneTarget(sc))}
-      else if(v.sreq.t==='cam')go({cam:v.sreq.id,pip:''});toast('📱 원격 전환: '+(v.sreq.t==='scene'?(CFG.scenes.find(s=>s.id===v.sreq.id)||{}).name:camName(v.sreq.id)))}
+      else if(v.sreq.t==='cam')go({cam:v.sreq.id,pip:''});else if(v.sreq.t==='replay'){replayGo()}
+      if(v.sreq.t!=='replay')toast('📱 원격 전환: '+(v.sreq.t==='scene'?(CFG.scenes.find(s=>s.id===v.sreq.id)||{}).name:camName(v.sreq.id)))}
     if(v.scene!==lastFollow){const prev=lastFollow;lastFollow=v.scene;
       if(CFG.autoFollow){const sc=v.scene==='live'?(prev==='break'||prev==='pre'?defScene():null):CFG.scenes.find(s=>s.gfx===v.scene);
         if(sc&&PG.scene!==sc.id){go(sceneTarget(sc),{noGfx:true});if(v.scene==='live'){S.view.showBatter=!!sc.bat;S.view.showLine=!!sc.line;commit()}}}}
     if(S.plays.length>lastPlays){const add=S.plays.slice(lastPlays);lastPlays=S.plays.length;
+      const nw=Date.now();add.forEach(p=>{if(p.ts&&Math.abs(nw-p.ts)<60000)MARKS.push({t:nw,text:p.text})});MARKS=MARKS.slice(-50);
       if(CFG.autoWide&&add.some(p=>/ — (1루타|2루타|3루타|홈런|땅볼|뜬공|직선타|희생|병살타|실책출루|야수선택)/.test(p.text))&&PG.cam!==CFG.wideCam&&RT[CFG.wideCam]&&RT[CFG.wideCam].status==='ok'){
         const back={cam:PG.cam,pip:PG.pip,scene:PG.scene};go({cam:CFG.wideCam,pip:'',scene:PG.scene},{noGfx:true});wideBack=back;
         setTimeout(()=>{if(wideBack===back&&PG.cam===CFG.wideCam){go(back,{noGfx:true});wideBack=null}},(+CFG.wideSec||4)*1000)}}
@@ -1465,7 +1617,7 @@ if(MODE==='studio'){
     renderGfxBtns();capPanels.forEach(p=>p.refresh());STUDIO_SET.forEach(p=>p.refresh());if(!Object.keys(PHONES).length)renderPhones()}
 
   /* ================= UI 렌더링 ================= */
-  function renderScenes(){$('scenes').innerHTML=CFG.scenes.map((s,i)=>`<button class="scene" data-scene="${s.id}"><kbd>${(SKEYS[i]||'').toUpperCase()}</kbd><b>${esc(s.name)}</b><small>${esc(camName(s.cam))}${s.pip?' + '+esc(camName(s.pip)):''} · ${GFX[s.gfx]}</small></button>`).join('')}
+  function renderScenes(){$('scenes').innerHTML=CFG.scenes.map((s,i)=>`<button class="scene ${s.gfx==='final'?'danger':''}" data-scene="${s.id}" ${s.gfx==='final'?'data-hold="1000" title="경기 종료 장면: 1초 길게 누르기 (단축키 없음)"':''}>${SFK[i]&&s.gfx!=='final'?`<kbd>${SFK[i]}</kbd>`:''}<b>${esc(s.name)}</b><small>${esc(camName(s.cam))}${s.pip?' + '+esc(camName(s.pip)):''} · ${GFX[s.gfx]}</small></button>`).join('')}
   function renderTiles(){const box=$('tiles');box.innerHTML='';
     CFG.cams.forEach((c,i)=>{const d=document.createElement('div');d.className='tile';d.dataset.cam=c.id;
       d.innerHTML=`<div class="tv"></div><div class="tl"><kbd>${i+1}</kbd> ${esc(c.name)}</div><div class="ts" id="ts-${c.id}"></div>`;
@@ -1478,12 +1630,27 @@ if(MODE==='studio'){
     $('transBtns').innerHTML=Object.entries(TRANS).map(([k,l])=>`<button class="btn sm ${CFG.trans===k?'on':''}" data-trans="${k}">${l}</button>`).join('');
     $('modeBtns').innerHTML=`<button class="btn sm ${CFG.mode==='direct'?'on':''}" data-mode="direct">즉시 전환</button><button class="btn sm ${CFG.mode==='pvw'?'on':''}" data-mode="pvw">미리 고르고 전환</button>`;
     $('tms').value=CFG.ms;$('tmsV').textContent=(CFG.ms/1000).toFixed(1)+'초';$('tms').disabled=CFG.trans==='cut';
-    $('takeBtn').style.display=CFG.mode==='pvw'?'':'none';$('takeBtn').disabled=!PV;
+    $('repBtn').classList.toggle('on',!!REP);$('repBtn').innerHTML=REP?'⏹ 리플레이 중지 <kbd>B</kbd>':'⏪ 리플레이 <kbd>B</kbd>';$('repBtn').disabled=!CFG.repOn;$('repBtn').title=CFG.repOn?'방금 장면 느리게 다시 보기':'⑥ 준비 탭 → ③ 자동 연출에서 리플레이 녹화를 켜세요';
+    $('takeBtn').style.display=$('cutBtn').style.display=CFG.mode==='pvw'?'':'none';$('takeBtn').disabled=$('cutBtn').disabled=!PV;
+    const pvn=PV?(PV.scene?(CFG.scenes.find(s=>s.id===PV.scene)||{}).name:camName(PV.cam)):'';
+    $('pvwLbl').textContent=CFG.mode==='pvw'?'PVW 다음 화면'+(PV?' — '+pvn:' — 비어 있음'):'PVW 다음 화면 — 즉시 전환 모드에서는 쓰지 않음';
+    $('pgmLbl').textContent='PGM 방송 중 — '+(sc?sc.name:camName(PG.cam));
+    $('pvwHint').style.display=CFG.mode==='pvw'&&PV?'none':'';
+    $('pvwHint').innerHTML=CFG.mode==='pvw'?'장면(F1~)·카메라(1~5)를 누르면 여기에 먼저 올라옵니다.<br><b>Space</b> = 설정한 효과로 방송 · <b>Enter</b> = 즉시 컷'
+      :'<div><b>즉시 전환 모드</b> — 누르는 순간 방송됩니다 (1인 중계에 빠름)</div><div>미리 보고 내보내려면 <button class="btn sm" data-mode="pvw">미리 고르고 전환</button></div>';
     $('takeBtn').innerHTML=PV?`▶ 전환: ${esc(PV.scene?(CFG.scenes.find(s=>s.id===PV.scene)||{}).name:camName(PV.cam))} <kbd>Space</kbd>`:'▶ 전환 <kbd>Space</kbd>'}
   function renderGfxBtns(){const v=S.view;
-    $('gfxScenes').innerHTML=[['pre','⏳ 경기 전'],['live','🔴 경기 중'],['break','🔄 공수교대'],['final','🏁 경기 종료']].map(([k,l])=>B('scene:'+k,l,v.scene===k?'on':'')).join('');
-    $('togs').innerHTML=B('tog:showBatter','타자 정보',v.showBatter?'on':'')+B('tog:showLine','라인스코어',v.showLine?'on':'')+B('tog:showEv','이벤트 배너',v.showEv?'on':'')+B('tog:showTicker','하단 자막',v.showTicker?'on':'');
+    $('gfxScenes').innerHTML=[['pre','⏳ 경기 전'],['live','🔴 경기 중'],['break','🔄 공수교대']].map(([k,l])=>B('scene:'+k,l,v.scene===k?'on':'')).join('')+BH('scene:final','종료 화면 (길게)',1000,v.scene==='final'?'on':'');
+    $('togs').innerHTML=B('tog:showBatter','타자 정보','k-gfx '+(v.showBatter?'on':''))+B('tog:showLine','라인스코어','k-gfx '+(v.showLine?'on':''))+B('tog:showEv','이벤트 배너','k-gfx '+(v.showEv?'on':''))+B('tog:showTicker','하단 자막','k-gfx '+(v.showTicker?'on':''));
+    renderQcap();
     if(document.activeElement!==$('ticker'))$('ticker').value=v.ticker}
+  // 자막 바로 보내기: 최근에 보낸 자막 6개(없으면 목록 앞 6개)
+  let qRecent=(()=>{try{return JSON.parse(localStorage.getItem('bbcast-capquick')||'[]')}catch(e){return[]}})(),qLastTs=0;
+  function qList(){const L=S.captions||[],r=qRecent.map(id=>L.find(x=>x.id===id)).filter(Boolean);for(const x of L){if(r.length>=6)break;if(!r.includes(x))r.push(x)}return r.slice(0,6)}
+  function renderQcap(){const c=S.view.cap;if(c&&c.on&&c.item&&c.ts!==qLastTs){qLastTs=c.ts;qRecent=[c.item.id,...qRecent.filter(i=>i!==c.item.id)].slice(0,6);try{localStorage.setItem('bbcast-capquick',JSON.stringify(qRecent))}catch(e){}}
+    const liveId=c&&c.on&&c.item?c.item.id:'';
+    $('qcap').innerHTML=qList().map((x,i)=>`<button class="btn ${x.id===liveId?'live':''}" data-qcap="${esc(x.id)}"><kbd>^${i+1}</kbd> ${esc(capText(x).full)}</button>`).join('')+`<button class="btn" data-qhide="1">⏹ 자막 내리기 <kbd>Esc</kbd></button>`}
+  function qSend(i){const x=qList()[i];if(!x)return;const pf=capPref();capShow(x,pf.dur,pf.pos);toast('💬 '+capText(x).full)}
   const camOpts=(sel,extra)=>(extra||'')+CFG.cams.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
   function renderCamCfg(){const vids=devs.filter(d=>d.kind==='videoinput');
     $('camCfg').innerHTML=CFG.cams.map((c,i)=>`<div class="camrow">
@@ -1497,7 +1664,7 @@ if(MODE==='studio'){
       <div class="row" style="font-size:12px;color:#8b949e"><label><input type="checkbox" data-cc="${i}:mirror" ${c.mirror?'checked':''}> 좌우반전</label><label><input type="checkbox" data-cc="${i}:flip" ${c.flip?'checked':''}> 상하반전(거꾸로 설치)</label><button class="btn sm" data-ccreset="${i}">위치 초기화</button></div></div>`).join('');
     $('wideCam').innerHTML=camOpts(CFG.wideCam)}
   function renderSceneCfg(){$('sceneCfg').innerHTML=`<table class="sct"><tr><th>키</th><th>장면 이름</th><th>카메라</th><th>PIP</th><th>그래픽</th><th>타자</th><th>라인</th><th>기본</th><th></th></tr>
-    ${CFG.scenes.map((s,i)=>`<tr><td><kbd>${(SKEYS[i]||'-').toUpperCase()}</kbd></td><td><input data-sc="${i}:name" value="${esc(s.name)}"></td>
+    ${CFG.scenes.map((s,i)=>`<tr><td><kbd>${s.gfx==='final'?'길게':SFK[i]||'-'}</kbd></td><td><input data-sc="${i}:name" value="${esc(s.name)}"></td>
       <td><select data-sc="${i}:cam">${camOpts(s.cam,`<option value="slate" ${s.cam==='slate'?'selected':''}>대기 화면</option>`)}</select></td>
       <td><select data-sc="${i}:pip">${camOpts(s.pip,'<option value="">없음</option>')}</select></td>
       <td><select data-sc="${i}:gfx">${Object.entries(GFX).map(([k,l])=>`<option value="${k}" ${s.gfx===k?'selected':''}>${l}</option>`).join('')}</select></td>
@@ -1511,6 +1678,10 @@ if(MODE==='studio'){
 
   /* ================= 입력 이벤트 ================= */
   document.addEventListener('click',e=>{const t=e.target;let b;
+    if((b=t.closest('[data-stab]'))){const pr=b.dataset.stab==='prep';$('stAir').hidden=pr;$('stPrep').hidden=!pr;document.querySelectorAll('[data-stab]').forEach(x=>x.classList.toggle('on',x===b));return}
+    if((b=t.closest('[data-qcap]'))){const i=qList().findIndex(x=>x.id===b.dataset.qcap);return qSend(i)}
+    if(t.closest('[data-qhide]'))return capHide();
+    if(t.closest('#ftbBtn'))return setFtb(!FTB.on);
     if((b=t.closest('[data-act]')))return doAct(b.dataset.act);
     if((b=t.closest('[data-scene]'))){const sc=CFG.scenes.find(s=>s.id===b.dataset.scene);if(sc)pick(sceneTarget(sc));return}
     if((b=t.closest('.tile'))){pick({cam:b.dataset.cam,pip:'',scene:''});return}
@@ -1519,7 +1690,12 @@ if(MODE==='studio'){
     if((b=t.closest('[data-scdel]'))){if(CFG.scenes.length<=1)return;CFG.scenes.splice(+b.dataset.scdel,1);saveCfg();renderScenes();renderSceneCfg();updUI();publish();return}
     if((b=t.closest('[data-ccreset]'))){const c=CFG.cams[+b.dataset.ccreset];c.zoom=1;c.px=0;c.py=0;saveCfg();renderCamCfg();return}
   });
-  $('takeBtn').onclick=take;
+  $('takeBtn').onclick=()=>take();$('cutBtn').onclick=()=>take(true);$('repBtn').onclick=()=>replayGo();
+  $('repOn').checked=!!CFG.repOn;$('repOn').onchange=e=>{CFG.repOn=e.target.checked;saveCfg();CFG.repOn?ringStart():ringStop();updUI();publish()};
+  [['repPre',3,30,10],['repPost',0,10,1]].forEach(([k,a,b,d])=>{$(k).value=CFG[k];$(k).onchange=e=>{CFG[k]=Math.min(b,Math.max(a,+e.target.value||d));e.target.value=CFG[k];saveCfg()}});
+  $('repRate').value=String(CFG.repRate);$('repRate').onchange=e=>{CFG.repRate=+e.target.value;saveCfg()};
+  setInterval(()=>{const el=$('repInfo');if(el)el.textContent=RING.on?`녹화 중 · ${RING.segs.length}조각 · ${(ringMem()/1048576).toFixed(1)}MB`:''},1000);
+  if(CFG.repOn)ringStart();
   $('tms').oninput=e=>{CFG.ms=+e.target.value;saveCfg();$('tmsV').textContent=(CFG.ms/1000).toFixed(1)+'초'};
   $('camCfg').addEventListener('input',e=>{const [i,f]=(e.target.dataset.cc||'').split(':');if(!f)return;const c=CFG.cams[+i];
     if(f==='name'){c.name=e.target.value;saveCfg();renderScenes();document.querySelectorAll('.tile .tl')[+i].innerHTML=`<kbd>${+i+1}</kbd> ${esc(c.name)}`;publish();return}
@@ -1532,7 +1708,7 @@ if(MODE==='studio'){
     if(f==='def')CFG.scenes.forEach((x,k)=>x.def=k===+i);else s[f]=e.target.type==='checkbox'?e.target.checked:e.target.value;
     saveCfg();renderScenes();updUI();publish()});
   $('sceneCfg').addEventListener('input',e=>{const [i,f]=(e.target.dataset.sc||'').split(':');if(f==='name'){CFG.scenes[+i].name=e.target.value;saveCfg();renderScenes();updUI();publish()}});
-  $('scAdd').onclick=()=>{if(CFG.scenes.length>=SKEYS.length)return toast(`장면은 최대 ${SKEYS.length}개`);CFG.scenes.push({id:'s'+uid(),name:'새 장면',cam:'c1',pip:'',gfx:'live',bat:true,line:false});saveCfg();renderScenes();renderSceneCfg();updUI();publish()};
+  $('scAdd').onclick=()=>{if(CFG.scenes.length>=MAXSC)return toast(`장면은 최대 ${MAXSC}개`);CFG.scenes.push({id:'s'+uid(),name:'새 장면',cam:'c1',pip:'',gfx:'live',bat:true,line:false});saveCfg();renderScenes();renderSceneCfg();updUI();publish()};
   $('scReset').onclick=()=>{if(!confirm('장면 목록을 기본값으로 되돌릴까요?'))return;CFG.scenes=DEF_SCENES();saveCfg();renderScenes();renderSceneCfg();updUI();publish()};
   $('camAuto').onclick=async()=>{await unlockLabels();await refreshDevs();autoAssign(true);renderCamCfg();await openAll();renderScenes();publish();
     toast('자동 찾기: '+CFG.cams.map(c=>`${c.name} ${c.dev&&c.dev!=='none'?'✓':'✕'}`).join(' · '))};
@@ -1545,12 +1721,18 @@ if(MODE==='studio'){
   makeCapPanel($('capMount'));
   STUDIO_SET.push(makeSettingsPanel($('setMount'),{onStudio:()=>{if(live)toast('방송 중이라 스튜디오 설정은 방송을 끈 뒤 이 창을 새로고침하면 적용됩니다');else{toast('스튜디오 설정 적용 — 새로고침합니다');setTimeout(()=>location.reload(),900)}}}));
   $('openCtl').onclick=()=>window.open(location.href.split('#')[0]+'#control','bbcontrol');
-  document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  document.addEventListener('keydown',e=>{
+    // F5(새로고침)는 방송을 끊으므로 막음. F1~F9 장면 키는 입력칸에 있어도 브라우저 기능 대신 장면 전환.
+    if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='r')){e.preventDefault();return toast('방송 중 새로고침 방지: 주소창의 새로고침 버튼을 쓰세요')}
+    if(e.key==='F10'){e.preventDefault();replayGo();return}
+    const fi=SFK.indexOf(e.key);if(fi>=0&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();const sc=CFG.scenes[fi];if(sc&&sc.gfx==='final')return toast('경기 종료 장면은 단축키 없이 버튼을 1초 길게 누르세요');if(sc)pick(sceneTarget(sc));return}
+    if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.metaKey||e.altKey)return;
+    if(e.ctrlKey){const m=e.code.match(/^Digit([1-6])$/);if(m){e.preventDefault();qSend(+m[1]-1)}return}
     const k=e.key.toLowerCase();
     if(k==='escape'){e.preventDefault();capHide();return}
     if(/^[1-5]$/.test(k)){const c=CFG.cams[+k-1];if(c){e.preventDefault();pick({cam:c.id,pip:'',scene:''})}return}
-    const si=SKEYS.indexOf(k);if(si>=0&&CFG.scenes[si]){e.preventDefault();pick(sceneTarget(CFG.scenes[si]));return}
-    if(k===' '||k==='enter'){e.preventDefault();take()}});
+    if(k==='b'){e.preventDefault();replayGo();return}
+    if(k===' '){e.preventDefault();take()}else if(k==='enter'){e.preventDefault();take(true)}});
 
   /* ================= 소리 ================= */
   let micStream=null,actx=null,gainN=null,micSrc=null,adest=null;
@@ -1606,9 +1788,9 @@ if(MODE==='studio'){
     if(quick&&retry>=3){live=false;startAt=0;uiLive();$('stats').textContent='송출 실패';
       $('goMsg').innerHTML=`<b style="color:#f85149">유튜브 연결 실패.</b> 스트림 키·서버·인터넷을 확인하세요.${msg?`<br><code>${esc(msg)}</code>`:''}`;return}
     $('stats').innerHTML=`<b style="color:#d29922">● 재연결 중… (${retry}번째)</b> ${esc(msg)}`;setTimeout(()=>{if(live)startStream()},Math.min(10000,2000*retry))}
-  function uiLive(){const b=$('goBtn');b.textContent=live?'⏹ 방송 종료':'🔴 방송 시작';b.classList.toggle('stop',live);$('onair').classList.toggle('on',live);
+  function uiLive(){const b=$('goBtn');b.textContent=live?'⏹ 방송 종료 — 2초 길게':'🔴 방송 시작';b.classList.toggle('stop',live);b.classList.toggle('danger',live);if(live)b.dataset.hold='2000';else delete b.dataset.hold;$('onair').classList.toggle('on',live);
     ['preset','enc','srv','key','srvCustom'].forEach(id=>$(id).disabled=live)}
-  $('goBtn').onclick=()=>{if(live){if(confirm('방송 송출을 종료할까요?'))stopStream()}else startStream()};
+  $('goBtn').onclick=()=>{if(live)stopStream();else startStream()};
   addEventListener('beforeunload',e=>{if(live){e.preventDefault();e.returnValue=''}});
   $('srv').value=SERVERS.some(s=>s[0]===CFG.server)?CFG.server:'custom';$('srvCustom').value=CFG.custom||'';$('srvCustom').style.display=$('srv').value==='custom'?'':'none';
   $('key').value=CFG.key||'';$('saveKey').checked=CFG.saveKey!==false;$('preset').value=CFG.preset;$('vb').value=CFG.vb;$('ab').value=CFG.ab;$('ytUrl').value=CFG.yt||'';
@@ -1759,17 +1941,21 @@ if(MODE==='m'){
   const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
   let wl=null;const wake=async()=>{try{if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
-  const R2=[['1B','1루타','b'],['2B','2루타','b'],['3B','3루타','b'],['HR','홈런','b'],['BB','볼넷','g'],['HBP','사구','g'],['E','실책출루','g'],['FC','야수선택','g'],
-    ['K','삼진','r'],['GO','땅볼','r'],['FO','뜬공','r'],['LO','직선타','r'],['SF','희생플라이','r'],['SH','희생번트','r'],['DP','병살타','r']];
+  const R2=[['1B','1루타','k-hit'],['2B','2루타','k-hit'],['3B','3루타','k-hit'],['HR','홈런','k-hit'],['BB','볼넷','k-onb'],['HBP','사구','k-onb'],['E','실책출루','k-onb'],['FC','야수선택','k-onb'],
+    ['K','삼진','k-out'],['GO','땅볼','k-out'],['FO','뜬공','k-out'],['LO','직선타','k-out'],['SF','희생플라이','k-out2'],['SH','희생번트','k-out2'],['DP','병살타','k-out2']];
+  const MH=(m,label,ms=1000)=>`<button class="danger" data-m="${m}" data-hold="${ms}">${label}</button>`;
   const MB=(m,label,cls='')=>`<button class="${cls}" data-m="${m}">${label}</button>`;
   document.getElementById('app').innerHTML=`<div class="m">
-    <div class="m-top"><span id="mNet"></span><span class="sp"></span>${MB('caps','💬 자막','sm')}${MB('cams','🎥 화면','sm')}${MB('undo','↶ 취소','sm')}${MB('menu','☰ 메뉴','sm')}</div>
+    <div class="m-top"><span id="mNet"></span><span class="sp"></span>${MB('undo','↶ 되돌리기','sm')}</div>
+    <div class="m-main">
     <div class="m-sit" id="mSit"></div>
     <div class="m-bat" id="mBat"></div>
-    <div class="m-field" id="mField"></div>
-    <div class="m-pitch">${MB('act:ball','볼','g')}${MB('act:strike','스트라이크','y')}${MB('act:foul','파울','')}</div>
-    ${MB('res','⚾ 타석 결과','m-hit b')}
-    <div class="m-bar">${MB('act:runp','득점 +1','g')}${MB('sub:ph','🔁 교체','p')}${MB('act:change','공수교대','')}${MB('lineup','📝 라인업','')}</div>
+    <div class="m-bases" id="mField"></div>
+    <div class="m-pitch">${MB('act:ball','볼','k-ball')}${MB('act:strike','스트라이크','k-str')}${MB('act:foul','파울','')}</div>
+    <div class="m-res">${R2.map(([k,l,cl])=>MB('pa:'+k,l,cl)).join('')}${MB('act:rout','주자아웃','k-out2')}</div>
+    <div class="m-bar">${MB('act:runp','득점 +1','k-run')}${MB('sub:ph','🔁 교체','')}${MB('act:change','공수교대','')}${MB('lineup','📝 라인업','')}</div>
+    </div>
+    <nav class="m-nav">${MB('home','<i>⚾</i>기록','on')}${MB('cams','<i>🎥</i>화면')}${MB('caps','<i>💬</i>자막')}${MB('menu','<i>☰</i>메뉴')}</nav>
   </div>
   <div class="sheet" id="sheet"><div class="sheet-bg" data-m="close"></div><div class="sheet-body" id="sheetBody"></div></div>
   <dialog id="subDlg"></dialog><div class="toast" id="toast"></div>`;
@@ -1787,8 +1973,9 @@ if(MODE==='m'){
         <div class="mb-n">${c.i+1}번 ${esc(pn(c.pid))} <small>${PK[c.slot.pos]||c.slot.pos}</small></div>
         <div class="mb-l">${esc(todayLine(c.pid))}</div>
         <div class="mb-p">⚾ ${esc(P(pp).name)} · 투구 ${pt.np} · ${ip(pt.outs)}이닝 · ${pt.so}K</div></div>${MB('act:next','▶','nav')}`;
-    const base=i=>{const pid=g.bases[i];return `<button class="mbase b${i} ${pid?'on':''}" data-m="base:${i}"><span>${i+1}루</span><b>${pid?esc(P(pid).name):'＋'}</b></button>`};
-    $('mField').innerHTML=`<div class="dmd"></div>${base(1)}${base(2)}${base(0)}<div class="mhome">${S.view.scene!=='live'?`<em>방송: ${sceneKo[S.view.scene]}</em>`:'🏠'}</div>`;
+    const base=i=>{const pid=g.bases[i];return `<button class="${pid?'on':''}" data-m="base:${i}"><span>${i+1}루${pid?'':' ＋'}</span><b>${pid?esc(P(pid).name):'비어 있음'}</b></button>`};
+    $('mField').innerHTML=base(2)+base(1)+base(0);
+    $('mNet').title=S.view.scene!=='live'?'방송: '+sceneKo[S.view.scene]:'';
     mStatus();
   }
   function mStatus(){const el=$('mNet');if(el)el.textContent=canNet()?netBadge():location.protocol==='file:'?'⚠️ 배포 주소에서 열어야 연결됩니다':'⚪ 연결 안 됨 (메뉴 › 경기방 입장)'}
@@ -1800,13 +1987,13 @@ if(MODE==='m'){
   function placeSheet(i){const t=batT(S.game),T=S.teams[t];sheet(`<h3>${i+1}루에 주자 놓기</h3>
     <div class="mlist">${T.lineup.map((s,k)=>MB(`place:${i}:${s.pid}`,`<b>${k+1}</b> ${esc(pn(s.pid))}`)).join('')}</div>`)}
   function menuSheet(){const v=S.view,g=S.game;sheet(`<h3>방송 화면</h3>
-    <div class="mgrid g4">${['pre','live','break','final'].map(k=>MB('act:scene:'+k,sceneKo[k],v.scene===k?'on':'')).join('')}</div>
-    <div class="mgrid g3" style="margin-top:8px">${MB('act:tog:showBatter','타자 정보',v.showBatter?'on':'')}${MB('act:tog:showLine','라인스코어',v.showLine?'on':'')}${MB('act:tog:showEv','이벤트 배너',v.showEv?'on':'')}</div>
+    <div class="mgrid g4">${['pre','live','break'].map(k=>MB('act:scene:'+k,sceneKo[k],v.scene===k?'on':'')).join('')}${MH('act:scene:final','종료 화면 (길게)')}</div>
+    <div class="mgrid g3" style="margin-top:8px">${MB('act:tog:showBatter','타자 정보','k-gfx '+(v.showBatter?'on':''))}${MB('act:tog:showLine','라인스코어','k-gfx '+(v.showLine?'on':''))}${MB('act:tog:showEv','이벤트 배너','k-gfx '+(v.showEv?'on':''))}</div>
     <h3>수동 조정</h3><div class="madj">
       ${[['balls','볼',g.balls],['strikes','스트',g.strikes],['outs','아웃',g.outs],['inning','이닝',g.inning]].map(([k,l,val])=>`<div><span>${l}</span>${MB(`act:adj:${k}:-1`,'−')}<b>${val}</b>${MB(`act:adj:${k}:1`,'+')}</div>`).join('')}
       <div><span>초/말</span>${MB('act:adj:half:0',g.half==='top'?'초 ▲':'말 ▼')}</div><div><span>득점</span>${MB('act:runm','−1')}<b></b>${MB('act:runp','+1')}</div></div>
     <h3>경기방</h3><div class="mhint">${esc(netBadge())}</div>
-    <div class="mgrid g2" style="margin-top:8px">${MB('join','🔗 경기방 입장/변경')}${MB('act:end','🏁 경기 종료','r')}</div>
+    <div class="mgrid g2" style="margin-top:8px">${MB('join','🔗 경기방 입장/변경')}${MH('act:end','🏁 경기 종료 (1초 길게)')}</div>
     ${NET.room&&NET.pin?`<div class="mgrid g1" style="margin-top:8px">${MB('tocam','📷 이 휴대폰을 무선 카메라로 쓰기')}</div>`:''}`)}
   let luTeam=batT(S.game);
   function lineupSheet(t){luTeam=t||luTeam;const T=S.teams[luTeam],active=new Set([...T.lineup.map(s=>s.pid),T.pitcher]);
@@ -1818,7 +2005,7 @@ if(MODE==='m'){
     <h3>후보</h3><div class="mlist">${bench.map(p=>MB('edit:'+p.id,`<b>·</b> ${esc(pn(p.id))}`)).join('')||'<p class="mhint">후보 없음</p>'}${MB('addbench','＋ 후보 추가')}</div>
     <div class="mgrid g2" style="margin-top:10px">${MB('sub:'+(luTeam===batT(S.game)?'ph':'def'),'🔁 교체 등록','p')}${MB('sub:pit','⚾ 투수 교체','p')}</div>`)}
   function camSheet(){const SV=S.view.studio;if(!SV||!SV.scenes)return sheet(`<h3>🎥 화면 전환</h3><p class="mhint">노트북에서 「🎬 방송 스튜디오」를 열면 여기서 장면과 카메라를 바꿀 수 있습니다.</p>`);
-    sheet(`<h3>🎥 장면 전환 <span class="mhint">방송 스튜디오로 바로 전환</span></h3><div class="mgrid g2">${SV.scenes.map(x=>MB('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'on':'')).join('')}</div>
+    sheet(`${SV.rep?`<div class="mgrid g1" style="margin-bottom:8px">${MB('sreq:replay:go',SV.rep===2?'⏹ 리플레이 중지':'⏪ 리플레이 (방금 장면 느리게)','k-rep'+(SV.rep===2?' on':''))}</div>`:''}<h3>🎥 장면 전환 <span class="mhint">방송 스튜디오로 바로 전환</span></h3><div class="mgrid g2">${SV.scenes.map(x=>x.fin?MH('sreq:scene:'+x.id,esc(x.name)+' (길게)'):MB('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'on':'')).join('')}</div>
     <h3>카메라만 바꾸기</h3><div class="mgrid g3">${SV.cams.map(x=>MB('sreq:cam:'+x.id,esc(x.name),SV.cam===x.id&&!SV.pgm?'on':'')).join('')}</div>`)}
   const mCap={cat:'ALL',...capPref(),edit:null};
   function capDurBtns(){return `<div class="mgrid g4">${[[3,'3초'],[5,'5초'],[8,'8초'],[0,'계속']].map(([d,l])=>MB('capdur:'+d,l,mCap.dur===d?'on':'')).join('')}</div>`}
@@ -1857,6 +2044,7 @@ if(MODE==='m'){
     if(k==='base'){S.game.bases[+x]?runnerSheet(+x):placeSheet(+x);return}
     if(k==='place'){snap();S.game.bases[+x]=y;commit();closeSheet();buzz(20);return}
     if(k==='res')return resSheet();
+    if(k==='home'){closeSheet();document.querySelector('.m-main').scrollTop=0;return}
     if(k==='cams')return camSheet();
     if(k==='caps'){if(x)mCap.cat=x;return capSheet()}
     if(k==='capsel')return capEditSheet(m.slice(7));
@@ -1892,8 +2080,8 @@ app.innerHTML=`
 <div class="c-head"><h1>⚾ 야구 라이브 중계</h1>
   <div class="tabs">${[['live','🎥 중계'],['cap','💬 예능 자막'],['lineup','📝 라인업·교체'],['report','📋 기록지'],['settings','⚙️ 설정']].map(([k,l])=>`<button class="tab" data-act="tab:${k}" data-tab="${k}">${l}</button>`).join('')}</div>
   <span class="sp"></span>
-  <span id="net" class="net"></span>${B('room','📡 휴대폰 연결','g')}
-  ${B('undo','↶ 되돌리기','','Z')}${B('open:studio','🎬 방송 스튜디오','r')}${B('open:overlay','🪟 OBS용 오버레이')}
+  <span id="net" class="net"></span>${B('room','📡 휴대폰 연결')}
+  ${B('undo','↶ 되돌리기','','Z')}${B('open:studio','🎬 방송 스튜디오')}${B('open:overlay','🪟 OBS용 오버레이')}
 </div>
 <div class="page" id="p-live"><div class="live">
   <section>
@@ -1905,21 +2093,25 @@ app.innerHTML=`
   </section>
   <section>
     <div class="panel" id="sit"></div>
-    <div class="panel"><h3>투구</h3><div class="grid g3">${B('ball','볼','xl g','B')}${B('strike','스트라이크','xl y','S')}${B('foul','파울','xl','F')}</div></div>
-    <div class="panel"><h3>타석 결과 <span class="hint" style="font-weight:600">주자 자동 진루 → 다르면 아래 주자판에서 수정</span></h3>
-      <div class="grid g4">
-        ${B('pa:1B','1루타','lg b','1')}${B('pa:2B','2루타','lg b','2')}${B('pa:3B','3루타','lg b','3')}${B('pa:HR','홈런','lg b','4')}
-        ${B('pa:BB','볼넷','lg g','W')}${B('pa:HBP','사구','lg g','H')}${B('pa:E','실책출루','lg g','E')}${B('pa:FC','야수선택','lg g')}
-        ${B('pa:K','삼진','lg r','K')}${B('pa:GO','땅볼 아웃','lg r','G')}${B('pa:FO','뜬공 아웃','lg r','A')}${B('pa:LO','직선타','lg r')}
-        ${B('pa:SF','희생플라이','lg r')}${B('pa:SH','희생번트','lg r')}${B('pa:DP','병살타','lg r','D')}${B('rout','주자 아웃','lg r','X')}
-      </div></div>
-    <div class="panel"><h3>주자</h3><div class="runners" id="runners"></div></div>
-    <div class="panel"><div class="grid g4">
-      ${B('runp','득점 +1','g','R')}${B('runm','득점 −1')}${B('change','공수 교대','p','C')}${B('end','🏁 경기 종료','r')}</div>
-      <details style="margin-top:10px"><summary>수동 조정 (카운트·이닝·안타·실책·투구수)</summary><div class="adj" id="manual" style="margin-top:8px"></div>
-      <p class="hint">이닝별 점수 수정: 해당 이닝·초/말로 이동 후 득점 ±1</p></details>
-      <p class="hint" style="margin:8px 0 0">⌨️ B 볼 · S 스트 · F 파울 · 1~4 안타~홈런 · W 볼넷 · H 사구 · E 실책 · K 삼진 · G 땅볼 · A 뜬공 · D 병살 · X 주자아웃 · R 득점 · N/P 다음/이전 타자 · T 교체 · C 공수교대 · L 라인스코어 · Z 되돌리기</p>
+    <div class="grid g3 pitch">${B('ball','볼','t1 k-ball','B')}${B('strike','스트라이크','t1 k-str','S')}${B('foul','파울','t1','F')}</div>
+    <div class="resg">
+      <div class="panel"><h4 style="color:#93C5FD">안타</h4><div class="grid g2">${B('pa:1B','1루타','t2 k-hit','1')}${B('pa:2B','2루타','t2 k-hit','2')}${B('pa:3B','3루타','t2 k-hit','3')}${B('pa:HR','홈런','t2 k-hit','4')}</div></div>
+      <div class="panel"><h4 style="color:#5EEAD4">출루</h4><div class="grid g2">${B('pa:BB','볼넷','t2 k-onb','W')}${B('pa:HBP','사구','t2 k-onb','H')}${B('pa:E','실책출루','t2 k-onb','E')}${B('pa:FC','야수선택','t2 k-onb','V')}</div></div>
+      <div class="panel og"><h4 style="color:#FCA5A5">아웃 <span class="hint" style="font-weight:600">주자는 자동 진루 → 다르면 아래 주자판에서 수정</span></h4><div class="grid g4">
+        ${B('pa:K','삼진','t2 k-out','K')}${B('pa:GO','땅볼','t2 k-out','G')}${B('pa:FO','뜬공','t2 k-out','A')}${B('pa:LO','직선타','t2 k-out','J')}
+        ${B('pa:SF','희생플라이','t2 k-out2','Y')}${B('pa:SH','희생번트','t2 k-out2','U')}${B('pa:DP','병살타','t2 k-out2','D')}${B('rout','주자 아웃','t2 k-out2','X')}</div></div>
     </div>
+    <div class="bot">
+      <div class="panel"><h3>주자 <span class="sp"></span>${B('advall','모두 한 베이스 진루','sm k-run','M')}</h3><div class="runners" id="runners"></div></div>
+      <div class="panel util">
+        <div class="grid g2">${B('runp','득점 +1','t3 k-run','R')}${B('sub:ph','🔁 교체','t3','T')}${B('change','공수 교대','t3','C')}${B('runm','득점 −1','t3')}</div>
+        <details><summary>수동 조정 (카운트·이닝·안타·실책·투구수)</summary><div class="adj" id="manual" style="margin-top:8px"></div>
+        <p class="hint">이닝별 점수 수정: 해당 이닝·초/말로 이동 후 득점 ±1</p></details>
+        ${BH('end','🏁 경기 종료 — 1초 길게 누르기',1000,'endb')}
+      </div>
+    </div>
+    <p class="hint" style="margin:8px 2px 0">⌨️ <b>기록</b> B 볼 · S 스트 · F 파울 · 1~4 안타~홈런 · W 볼넷 · H 사구 · E 실책 · V 야수선택 · K 삼진 · G 땅볼 · A 뜬공 · J 직선타 · Y 희생플라이 · U 희생번트 · D 병살 · X 주자아웃 · M 모두 진루 · R 득점 · N/P 다음/이전 타자 · T 교체 · C 공수교대 · L 라인스코어 · Z 되돌리기<br>
+      <b>방송(스튜디오 원격)</b> ${SFK.join('·')} 장면 1~8 · Shift+1~5 카메라 — 이 창에서 눌러도 스튜디오가 바로 전환합니다</p>
   </section>
 </div></div>
 <div class="page" id="p-lineup"></div>
@@ -1952,9 +2144,9 @@ document.addEventListener('keydown',e=>{if(tab==='cap'&&e.key==='Escape'&&!docum
 /* ---------- live ---------- */
 function renderLive(){
   const g=S.game,v=S.view,c=cur(g),fT=S.teams[fldT(g)],pp=curPid(g),pt=ps(pp),A=S.teams.away,H=S.teams.home;
-  document.getElementById('scenes').innerHTML=[['pre','⏳ 경기 전'],['live','🔴 경기 중'],['break','🔄 공수교대'],['final','🏁 경기 종료']].map(([k,l])=>B('scene:'+k,l,v.scene===k?'on':'')).join('');
-  document.getElementById('togs').innerHTML=B('tog:showBatter','타자 정보',v.showBatter?'on':'')+B('tog:showLine','라인스코어',v.showLine?'on':'','L')+B('tog:showEv','이벤트 배너',v.showEv?'on':'')+B('tog:showTicker','하단 자막',v.showTicker?'on':'')+B('camprev','📷 미리보기 카메라',camOn?'on':'');
-  const SV=S.view.studio;document.getElementById('studioBtns').innerHTML=SV&&SV.scenes?`<div class="hint" style="width:100%;margin-top:6px">🎬 스튜디오 장면 전환</div>`+SV.scenes.map(x=>B('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'on':'')).join(''):'';
+  document.getElementById('scenes').innerHTML=[['pre','⏳ 경기 전'],['live','🔴 경기 중'],['break','🔄 공수교대']].map(([k,l])=>B('scene:'+k,l,v.scene===k?'on':'')).join('')+BH('scene:final','종료 화면 (길게)',1000,v.scene==='final'?'on':'');
+  document.getElementById('togs').innerHTML=B('tog:showBatter','타자 정보','k-gfx '+(v.showBatter?'on':''))+B('tog:showLine','라인스코어','k-gfx '+(v.showLine?'on':''),'L')+B('tog:showEv','이벤트 배너','k-gfx '+(v.showEv?'on':''))+B('tog:showTicker','하단 자막','k-gfx '+(v.showTicker?'on':''))+B('camprev','📷 미리보기 카메라',camOn?'on':'');
+  const SV=S.view.studio;document.getElementById('studioBtns').innerHTML=SV&&SV.scenes?`<div class="hint" style="width:100%;margin-top:6px">🎬 스튜디오 장면 (이 창에서 ${SFK[0]}~ 키로도 전환)</div>`+SV.scenes.map((x,i)=>x.fin?BH('sreq:scene:'+x.id,esc(x.name)+' (길게)',1000,SV.pgm===x.id?'pgmb':''):B('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'pgmb':'',SFK[i]||'')).join('')+(SV.rep?B('sreq:replay:go',SV.rep===2?'⏹ 리플레이 중지':'⏪ 리플레이','k-rep'+(SV.rep===2?' on':''),'F10'):''):'';
   const d=(n,m,cl)=>Array.from({length:m},(_,i)=>`<i class="d ${i<n?cl:''}"></i>`).join('');
   document.getElementById('sit').innerHTML=`<div class="sit">
       <div class="inn2">${halfTxt(g)}</div>
@@ -1966,7 +2158,7 @@ function renderLive(){
       <div class="bn">🏏 ${c.i+1}번 ${esc(pn(c.pid))}<small>${esc(c.T.short)} · ${PK[c.slot.pos]||c.slot.pos}</small></div>
       <div class="bl">${esc(todayLine(c.pid))}</div>
       <div class="pl">⚾ 투수 ${esc(pn(pp))} (${esc(fT.short)}) · 투구수 <b style="color:#e6edf3">${pt.np}</b> · ${ip(pt.outs)}이닝 · 피안타 ${pt.h} · 볼넷 ${pt.bb} · 삼진 ${pt.so} · 실점 ${pt.r}</div>
-    </div><div class="row" style="flex-direction:column;align-items:stretch">${B('prev','◀ 이전','sm','P')}${B('next','다음 ▶','sm','N')}${B('sub:ph','🔁 교체','sm p','T')}</div></div>`;
+    </div><div class="row" style="flex-direction:column;align-items:stretch">${B('prev','◀ 이전','sm','P')}${B('next','다음 ▶','sm','N')}</div></div>`;
   const b=g.bases,bt=S.teams[batT(g)];
   const rrow=i=>{const pid=b[i];return `<div class="rrow"><span class="lb">${i+1}루</span>${pid?`<span class="nm2">${esc(pn(pid))}</span><span class="row" style="gap:3px">${B(`run:adv:${i}`,'진루','sm')}${B(`run:sb:${i}`,'도루','sm')}${B(`run:home:${i}`,'홈인','sm g')}${B(`run:out:${i}`,'아웃','sm r')}${B(`run:del:${i}`,'✕','sm')}</span>`
     :`<select data-place="${i}"><option value="">— 비어 있음 (주자 놓기) —</option>${bt.lineup.map((s,k)=>`<option value="${s.pid}">${k+1}번 ${esc(pn(s.pid))}</option>`).join('')}</select><span></span>`}</div>`};
@@ -2185,8 +2377,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   doAct(a)});
 
 /* ---------- keyboard ---------- */
-const KEYS={b:'ball',s:'strike',f:'foul',w:'pa:BB',h:'pa:HBP',e:'pa:E',k:'pa:K',g:'pa:GO',a:'pa:FO',d:'pa:DP',x:'rout',r:'runp',n:'next',p:'prev',c:'change',l:'tog:showLine',z:'undo',t:'sub:ph'};
-document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||document.getElementById('subDlg').open||tab!=='live')return;
+const KEYS={b:'ball',s:'strike',f:'foul',w:'pa:BB',h:'pa:HBP',e:'pa:E',v:'pa:FC',k:'pa:K',g:'pa:GO',a:'pa:FO',j:'pa:LO',y:'pa:SF',u:'pa:SH',d:'pa:DP',x:'rout',m:'advall',r:'runp',n:'next',p:'prev',c:'change',l:'tog:showLine',z:'undo',t:'sub:ph'};
+document.addEventListener('keydown',e=>{
+  // 1인 운영: 기록 창에서도 스튜디오 장면(F키)·카메라(Shift+숫자)를 원격 전환 — 입력칸에 있어도 F키는 브라우저 기능(도움말·찾기 등) 대신 장면 전환
+  if(e.key==='F10'){e.preventDefault();const SV=S.view.studio;if(SV&&SV.rep)doAct('sreq:replay:go');else toast('스튜디오의 리플레이 녹화가 꺼져 있습니다');return}
+  const fi=SFK.indexOf(e.key);if(fi>=0&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();const sc=((S.view.studio||{}).scenes||[])[fi];
+    if(sc&&sc.fin)return toast('경기 종료 장면은 스튜디오에서 버튼을 1초 길게 누르세요');
+    if(sc){doAct('sreq:scene:'+sc.id);toast('🎬 스튜디오 → '+sc.name)}else toast('스튜디오 창이 열려 있지 않거나 장면이 없습니다');return}
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||document.getElementById('subDlg').open||tab!=='live')return;
+  const sc5=e.shiftKey&&e.code.match(/^Digit([1-5])$/);if(sc5){e.preventDefault();const id='c'+sc5[1],cm=((S.view.studio||{}).cams||[]).find(c=>c.id===id);
+    if(cm){doAct('sreq:cam:'+id);toast('🎥 스튜디오 → '+cm.name)}else toast('CAM '+sc5[1]+'은(는) 연결되어 있지 않습니다');return}
+  if(e.shiftKey)return;
   const m=e.code.match(/^Digit([1-4])$/);if(m){e.preventDefault();return doAct('pa:'+['1B','2B','3B','HR'][m[1]-1])}
   const a=KEYS[e.key.toLowerCase()];if(a){e.preventDefault();doAct(a)}});
 
