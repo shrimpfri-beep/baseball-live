@@ -2230,7 +2230,7 @@ const DECK_CSS=`body.deck{margin:0;padding:10px;background:#0B0F17;color:#E6EBF2
 .deck .dk-slot.onair,.deck .dk-row.onair{background:#7C3AED;border-color:#A78BFA}.deck .dk-slot.empty{opacity:.35;cursor:default}
 .deck input{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid #263042;background:#151B26;color:#E6EBF2;font:inherit;font-size:13px}
 .deck .dk-cats{display:flex;gap:4px;flex-wrap:wrap}.deck .dk-cats button{font:inherit;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid #263042;background:#1F2633;color:#93A0B4;cursor:pointer}
-.deck .dk-cats button.on{background:#E6EBF2;color:#0B0F17}
+.deck .dk-cats button.on{background:#E6EBF2;color:#0B0F17}.deck .dk-cats button.none{opacity:.4}.deck .dk-cats kbd{font-size:9px;padding:0 3px;margin-left:2px;opacity:.8}
 .deck .dk-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:3px;min-height:60px}
 .deck .dk-row{display:flex;gap:6px;align-items:center;text-align:left;font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid transparent;border-left:4px solid var(--a,#7C3AED);background:#151B26;color:#E6EBF2;cursor:pointer}
 .deck .dk-row.sel{border-color:#E6EBF2}.deck .dk-row b{color:#93A0B4;font-size:11px;min-width:54px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2240,6 +2240,10 @@ const DECK_CSS=`body.deck{margin:0;padding:10px;background:#0B0F17;color:#E6EBF2
 .deck .dk-help{font-size:11px;color:#93A0B4;line-height:1.5}.deck .dk-help kbd{font-size:10px}
 .deck .toast{bottom:78px;max-width:90vw;text-align:center;font-size:13px}`;
 const dk=id=>DECK.doc&&DECK.doc.getElementById(id);
+const DECK_CK=['Q','W','E','R','T','Y','U','I','O']; // 분류 바로가기 Alt+Q~O = CAP_CATS 순서(전체·상황·심리·타자·투수·수비·작전·덕아웃·내 자막), 자막이 없는 분류가 있어도 키는 고정
+const deckHas=c=>c==='ALL'||(S.captions||[]).some(x=>x.cat===c);
+function deckCat(c){DECK.cat=c;DECK.sel=0;deckRender();const l=(CAP_CATS.find(x=>x[0]===c)||[])[1];if(!deckHas(c))deckToast(l+' 분류에는 자막이 없습니다')}
+function deckStep(n){const C=CAP_CATS.map(c=>c[0]).filter(deckHas),i=C.indexOf(DECK.cat);deckCat(C[(Math.max(0,i)+n+C.length)%C.length])}
 function deckRows(){const L=S.captions||[],k=DECK.q.trim().toLowerCase();
   return L.filter(x=>(k||DECK.cat==='ALL'||x.cat===DECK.cat)&&(!k||`${x.subTag} ${x.part1} ${x.part2} ${x.id}`.toLowerCase().includes(k)))}
 function deckToast(m){const t=dk('dkToast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1500)}
@@ -2261,26 +2265,29 @@ async function openCapDeck(){
     <div class="dk-foot"><button class="dk-hide" data-d="hide">⏹ 내리기 <kbd>Esc</kbd></button>
       <select id="dkDur" title="표시 시간">${opt({3:'3초',5:'5초',8:'8초',12:'12초',0:'내릴 때까지'},pf.dur)}</select>
       <select id="dkPos" title="위치">${opt({low:'하단',mid:'중앙',top:'상단'},pf.pos)}</select></div>
-    <div class="dk-help"><kbd>1</kbd>~<kbd>9</kbd> 슬롯 송출 · <kbd>↑</kbd><kbd>↓</kbd> 고르기 <kbd>Enter</kbd> 송출 · <kbd>/</kbd> 검색 · <kbd>Tab</kbd> 분류 · <kbd>Esc</kbd> 내리기<br>기록(B·S·안타…)은 기록 창을 클릭한 뒤 누르세요.</div>
+    <div class="dk-help"><kbd>1</kbd>~<kbd>9</kbd> 슬롯 송출 · <kbd>↑</kbd><kbd>↓</kbd> 고르기 <kbd>Enter</kbd> 송출 · <kbd>/</kbd> 검색 · <kbd>Alt</kbd>+<kbd>Q</kbd>~<kbd>O</kbd> 분류 바로가기 · <kbd>←</kbd><kbd>→</kbd>/<kbd>Tab</kbd> 다음 분류 · <kbd>Esc</kbd> 내리기<br>기록(B·S·안타…)은 기록 창을 클릭한 뒤 누르세요.</div>
     <div class="toast" id="dkToast"></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const [c,v]=b.dataset.d.split('|');
     if(c==='hide')return capHide(),deckRender();
     if(c==='slot')return deckSend(capSlots()[+v],+v+1);
     if(c==='row'){const L=deckRows(),i=L.findIndex(x=>x.id===v);DECK.sel=Math.max(0,i);return deckSend(L[i])}
-    if(c==='cat'){DECK.cat=v;DECK.sel=0;return deckRender()}});
+    if(c==='cat')return deckCat(v);});
   d.addEventListener('input',e=>{if(e.target.id==='dkQ'){DECK.q=e.target.value;DECK.sel=0;deckRender()}});
   d.addEventListener('change',e=>{const id=e.target.id;if(id==='dkDur'||id==='dkPos'){const p=capPref();if(id==='dkDur')p.dur=+e.target.value;else p.pos=e.target.value;capSavePref(p)}});
   d.addEventListener('keydown',deckKey);
   w.addEventListener('pagehide',()=>{if(DECK.w===w){DECK.w=null;DECK.doc=null;kbdBar()}});
   deckRender();try{w.focus()}catch(e){}toast(pip?'💬 자막 창(항상 위)을 열었습니다':'💬 자막 창을 열었습니다');kbdBar()}
-function deckKey(e){if(e.ctrlKey||e.metaKey||e.altKey)return;
+function deckKey(e){
+  if(e.key==='Alt'){e.preventDefault();return} // Alt만 눌렀을 때 브라우저 메뉴로 키가 넘어가지 않게
+  if(e.altKey&&!e.ctrlKey&&!e.metaKey){const m=e.code.match(/^Key([A-Z])$/),i=m?DECK_CK.indexOf(m[1]):-1;if(i>=0){e.preventDefault();return deckCat(CAP_CATS[i][0])}}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
   const inQ=e.target&&e.target.id==='dkQ',L=deckRows(),mv=n=>{e.preventDefault();DECK.sel=Math.max(0,Math.min(L.length-1,DECK.sel+n));deckRender(true)};
   if(e.key==='ArrowDown')return mv(1);if(e.key==='ArrowUp')return mv(-1);
   if(e.key==='Enter'){e.preventDefault();return deckSend(L[DECK.sel])}
   if(e.key==='Escape'){e.preventDefault();if(inQ){e.target.blur();if(DECK.q){DECK.q='';e.target.value='';deckRender()}return}capHide();return deckRender()}
-  if(e.key==='Tab'){e.preventDefault();const C=CAP_CATS.filter(([c])=>c==='ALL'||(S.captions||[]).some(x=>x.cat===c)).map(c=>c[0]),i=C.indexOf(DECK.cat);
-    DECK.cat=C[(i+(e.shiftKey?C.length-1:1))%C.length];DECK.sel=0;return deckRender()}
-  if(inQ)return; // 검색칸에서는 글자 입력
+  if(e.key==='Tab'){e.preventDefault();return deckStep(e.shiftKey?-1:1)}
+  if(inQ)return; // 검색칸에서는 글자 입력·←→ 커서 이동
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();return deckStep(e.key==='ArrowRight'?1:-1)}
   const m=e.code.match(/^(?:Digit|Numpad)([1-9])$/);if(m){e.preventDefault();return deckSend(capSlots()[m[1]-1],+m[1])}
   if(e.key==='/'){e.preventDefault();const q=dk('dkQ');q.focus();q.select();return}
   if(/^F([1-9]|1[0-2])$/.test(e.key)&&e.key!=='F5'){e.preventDefault();return deckToast('장면·리플레이 키는 기록 창을 클릭한 뒤 누르세요')}
@@ -2291,7 +2298,7 @@ function deckRender(force){if(!DECK.w||DECK.w.closed)return;const st=capStatus()
   const a=x=>CAP_STYLES[capStyleOf(x)].dot,live=x=>st.on&&x&&st.id===x.id?' onair':'';
   dk('dkSlots').innerHTML=sl.map((x,i)=>x?`<button class="dk-slot${live(x)}" data-d="slot|${i}" style="--a:${a(x)}"><kbd>${i+1}</kbd><b>${esc(capText(x).sub||'　')}</b><span>${esc(capText(x).p1)}${capText(x).p2?' '+esc(capText(x).p2):''}</span></button>`
     :`<button class="dk-slot empty" data-d="slot|${i}"><kbd>${i+1}</kbd><b>비어 있음</b><span>자막 탭에서 슬롯 지정</span></button>`).join('');
-  dk('dkCats').innerHTML=CAP_CATS.filter(([c])=>c==='ALL'||(S.captions||[]).some(x=>x.cat===c)).map(([c,l])=>`<button class="${DECK.cat===c?'on':''}" data-d="cat|${c}">${l}</button>`).join('');
+  dk('dkCats').innerHTML=CAP_CATS.map(([c,l],i)=>`<button class="${DECK.cat===c?'on':''}${deckHas(c)?'':' none'}" data-d="cat|${c}" title="Alt+${DECK_CK[i]}">${l} <kbd>${DECK_CK[i]}</kbd></button>`).join('');
   dk('dkList').innerHTML=L.map((x,i)=>{const n=capSlotNo(x,sl);return `<button class="dk-row${i===DECK.sel?' sel':''}${live(x)}" data-d="row|${esc(x.id)}" style="--a:${a(x)}"><b>${esc(capText(x).sub||'')}</b><span>${esc(capText(x).full)}</span>${n?`<kbd>${n}</kbd>`:''}</button>`}).join('')||'<p class="hint">찾는 자막이 없습니다.</p>';
   const r=dk('dkList').querySelector('.sel');if(r&&force)r.scrollIntoView({block:'nearest'})}
 // 키보드가 어느 창에 있는지 표시 (초록 = 이 창이 키를 받음)
@@ -2310,7 +2317,7 @@ function keyHelp(){let d=document.getElementById('keyDlg');if(!d){d=document.cre
     ${R('7 8 9','3·2·1루 주자 진루 (Alt = 아웃)')}${R('M · X','모두 진루 · 주자 정리')}${R('R · N/P · T · C','득점 · 타자 이동 · 교체 · 공수교대')}
     ${R('Z','되돌리기')}${R('L · I · Q','라인스코어 · 타자 정보 · 하단 자막 켜고 끄기')}
     ${R(SFK.join(' '),'스튜디오 장면')}${R('Shift+1~5','스튜디오 카메라')}${R('F10','리플레이')}${R('`','자막 창 열기')}${R('?','이 도움말')}</table></div>
-    <div><h3>자막 창 (자막 창을 클릭했을 때만)</h3><table class="keytbl">${R('1 ~ 9','슬롯 자막 송출')}${R('↑ ↓ · Enter','고르기 · 송출')}${R('/','검색')}${R('Tab','분류 바꾸기')}${R('Esc','자막 내리기')}</table>
+    <div><h3>자막 창 (자막 창을 클릭했을 때만)</h3><table class="keytbl">${R('1 ~ 9','슬롯 자막 송출')}${R('↑ ↓ · Enter','고르기 · 송출')}${R('/','검색')}${R('Alt+Q ~ O','분류 바로가기 (전체·상황·심리·타자·투수·수비·작전·덕아웃·내 자막, 왼쪽 Alt)')}${R('← → · Tab','이전·다음 분류')}${R('Esc','자막 내리기')}</table>
     <p class="hint">키는 마지막으로 클릭한 창에만 들어갑니다. 위쪽 띠가 <b style="color:#22C55E">초록</b>인 창이 키를 받습니다.<br>자막 창에서 B·S 같은 기록 키를 누르면 기록되지 않고 안내만 나옵니다.</p></div></div>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="this.closest('dialog').close()">닫기 (Esc)</button></div>`;d.showModal()}
 

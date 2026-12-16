@@ -48,6 +48,20 @@ test("자막 창: 숫자 키는 자막 창에서만 송출, 기록 창 키는 �
   expect(s.view.cap.item.id).toBe(s.captions[2].id);
   await deck.keyboard.press("Tab");
   await expect(deck.locator(".dk-cats button.on")).not.toHaveText("전체");
+  // Alt+Q~O = 분류 바로가기(고정), ←→ = 이전·다음 분류, Alt를 놓쳐도 송출되지 않음
+  await deck.keyboard.press("Alt+R");
+  await expect(deck.locator(".dk-cats button.on")).toContainText("타자");
+  await expect(deck.locator(".dk-row")).toHaveCount(4);
+  await deck.keyboard.press("ArrowRight");
+  await expect(deck.locator(".dk-cats button.on")).toContainText("투수");
+  await deck.keyboard.press("ArrowLeft");
+  await expect(deck.locator(".dk-cats button.on")).toContainText("타자");
+  const capTs = (await readState(page)).view.cap.ts;
+  await deck.keyboard.press("r"); // Alt 없이 → 안내만
+  await page.waitForTimeout(200);
+  expect((await readState(page)).view.cap.ts).toBe(capTs);
+  await deck.keyboard.press("Alt+Q");
+  await expect(deck.locator(".dk-cats button.on")).toContainText("전체");
   // / = 검색
   await deck.keyboard.press("/");
   await deck.keyboard.type("쓰리런");
