@@ -913,7 +913,7 @@ function addRun(g,n){ensure(g);const t=batT(g),i=g.inning-1;g.line[t][i]=Math.ma
 function score(g,pid){addRun(g,1);if(pid)st(pid).r++;ps(curPid(g)).r++;return 1}
 const resetCount=g=>{g.balls=0;g.strikes=0};
 function nextBatter(g,d=1){const t=batT(g),n=S.teams[t].lineup.length;g.bi[t]=((g.bi[t]+d)%n+n)%n}
-function addPlay(text){const g=S.game;S.plays.push({inn:g.inning,half:g.half,text})}
+function addPlay(text){const g=S.game;S.plays.push({inn:g.inning,half:g.half,text,ts:Date.now()})}
 function setEv(text,sub=''){S.view.ev={text,sub,ts:Date.now()}}
 function endHalf(g){
   const t=batT(g),r=g.line[t][g.inning-1]||0;
@@ -1197,7 +1197,7 @@ if(MODE==='studio'){
   const old=JSON.parse(localStorage.getItem('bbcast-studio')||'{}');
   const CFG=Object.assign({server:SERVERS[0][0],custom:'',key:'',saveKey:true,preset:'1080p30',vb:8000,ab:128,enc:'x264',mic:'',gain:1,muted:false,yt:''},
     Object.fromEntries(['server','custom','key','saveKey','preset','vb','ab','enc','mic','gain','yt'].filter(k=>old[k]!==undefined&&old[k]!==null).map(k=>[k,old[k]])),
-    {cams:DEF_CAMS(),scenes:DEF_SCENES(),trans:'fade',ms:600,mode:'direct',autoFollow:true,autoWide:false,wideCam:'c2',wideSec:4,failover:true},
+    {cams:DEF_CAMS(),scenes:DEF_SCENES(),trans:'fade',ms:600,mode:'direct',autoFollow:true,autoWide:false,wideCam:'c2',wideSec:4,failover:true,repOn:false,repPre:10,repPost:1,repRate:0.5},
     JSON.parse(localStorage.getItem('bbcast-studio2')||'{}'));
   if(!isFinite(+CFG.gain))CFG.gain=1;
   // 이전 버전에서 미리 적혀 있던 카메라·장면 이름은 한 번만 기본값(CAM 1~5)으로 바꿈
@@ -1225,6 +1225,7 @@ if(MODE==='studio'){
           <label class="row" style="font-size:12px;color:#8b949e;gap:6px">시간 <input type="range" id="tms" min="200" max="2000" step="100" style="width:110px"> <b id="tmsV" style="color:#e6edf3;width:44px"></b></label>
           <span class="sp"></span>
           <div class="row" id="modeBtns"></div>
+          <button class="btn" id="repBtn">⏪ 리플레이 <kbd>B</kbd></button>
           <button class="btn g" id="takeBtn">▶ 전환 <kbd>Space</kbd></button>
         </div></div>
       <div class="panel"><h3>카메라 <span class="hint" style="font-weight:600">클릭 또는 1~5 키 = 카메라만 바꾸기 (그래픽 유지)</span></h3><div class="tiles" id="tiles"></div></div>
@@ -1244,6 +1245,8 @@ if(MODE==='studio'){
       <details class="panel"><summary>③ 자동 연출</summary>
         <label class="chk"><input type="checkbox" id="autoFollow"> 그래픽 장면 연동 — 공수교대·경기 전·종료가 되면 해당 장면으로 자동 전환, 첫 투구 시 기본 장면 복귀</label>
         <label class="chk"><input type="checkbox" id="autoWide"> 타구 후 넓은 화면 — 안타·아웃 등 결과 입력 시 <select id="wideCam"></select> 로 <input type="number" id="wideSec" min="2" max="15" style="width:56px">초 → 원래 화면 복귀</label>
+        <label class="chk"><input type="checkbox" id="repOn"> ⏪ 리플레이 녹화 — 최근 약 40초를 메모리에 계속 녹화 (그래픽 제외 화면, 약 20MB)</label>
+        <div class="row" style="font-size:12px;gap:6px;margin:2px 0 6px 26px">입력 <input type="number" id="repPre" min="3" max="30" style="width:52px">초 전 ~ <input type="number" id="repPost" min="0" max="10" style="width:52px">초 후 · 속도 <select id="repRate"><option value="0.5">0.5배</option><option value="0.75">0.75배</option><option value="1">1배</option></select> <span id="repInfo" class="hint"></span></div>
         <label class="chk"><input type="checkbox" id="failover"> 장애 자동 전환 — 송출 중인 카메라 신호가 3초 이상 끊기면 다른 카메라로 자동 전환</label></details>
       <details class="panel"><summary>④ 유튜브 연결</summary>
         <label class="f">서버<select id="srv">${SERVERS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
@@ -1417,15 +1420,66 @@ if(MODE==='studio'){
     ctx.restore();
     if(Math.abs(cx-960)<700){ctx.fillStyle=T.af;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 84px ${CFONT}`;ctx.fillText('⚾ '+S.settings.title,cx,520);
       ctx.font=`800 40px ${CFONT}`;ctx.fillText(`${S.teams.away.short}  ${tot(S.game.line.away)} : ${tot(S.game.line.home)}  ${S.teams.home.short}`,cx,610)}}
+  /* ================= 리플레이 (롤링 녹화 → 느린 재생) =================
+     - 그래픽을 얹기 전 화면을 1280×720 캔버스(rcv)에 복사해 녹화 → 리플레이 위에 라이브 그래픽이 겹치지 않음
+     - 2초마다 새 MediaRecorder(조각마다 독립 재생 가능한 WebM), 최근 20조각(약 40초)만 보관
+     - 조각 교체는 워커 타이머(frame)에서 처리, 리플레이 중에는 녹화 중지(리플레이가 다시 녹화되지 않게)
+     - 마킹 = 스튜디오가 새 기록을 받은 시각(노트북 시계) → 휴대폰 시계 오차 무관 */
+  const REPW=1280,REPH=720,rcv=document.createElement('canvas');rcv.width=REPW;rcv.height=REPH;const rctx=rcv.getContext('2d');
+  const repv=document.createElement('video');repv.muted=true;repv.playsInline=true;
+  const RING={on:false,segs:[],rec:null,t0:0,st:null,mt:'',seg:2000,keep:20,bps:4e6};
+  let REP=null,MARKS=[];
+  function ringBegin(){if(!RING.on||REP)return;const ch=[],t0=Date.now();let r;
+    try{r=new MediaRecorder(RING.st,{mimeType:RING.mt,videoBitsPerSecond:RING.bps})}catch(e){RING.on=false;toast('리플레이 녹화를 시작할 수 없습니다');return}
+    r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+    r.onstop=()=>{if(ch.length){RING.segs.push({t0,t1:Date.now(),blob:new Blob(ch,{type:RING.mt||'video/webm'})});while(RING.segs.length>RING.keep)RING.segs.shift()}};
+    r.start();RING.rec=r;RING.t0=t0}
+  function ringCut(){return new Promise(res=>{const r=RING.rec;RING.rec=null;if(!r||r.state==='inactive')return res();r.addEventListener('stop',()=>setTimeout(res,0));try{r.stop()}catch(e){res()}})}
+  function ringStart(){if(RING.on)return;if(typeof MediaRecorder==='undefined')return toast('이 브라우저는 녹화를 지원하지 않습니다');
+    RING.mt=['video/webm;codecs=h264','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    RING.st=RING.st||rcv.captureStream(30);RING.on=true;ringBegin()}
+  function ringStop(){RING.on=false;ringCut();RING.segs=[]}
+  function ringTick(){if(RING.on&&!REP&&RING.rec&&Date.now()-RING.t0>=RING.seg){ringCut();ringBegin()}}
+  const ringMem=()=>RING.segs.reduce((a,x)=>a+x.blob.size,0);
+  // 조각을 순서대로 재생. 조각별 토큰으로 늦게 온 이벤트 무시, 3초간 진행 없으면 다음 조각, 전체 제한 시간
+  function playReplay(v,segs,o){let i=0,url='',done=false,tok=0,sd=0;
+    const wd=setTimeout(finish,segs.reduce((n,x)=>n+(x.t1-x.t0),0)/o.rate+segs.length*1500+3000);
+    function clean(){v.onended=v.onerror=v.onloadeddata=v.ontimeupdate=null;clearTimeout(sd);if(url){URL.revokeObjectURL(url);url=''}}
+    function finish(){if(done)return;done=true;clearTimeout(wd);clean();try{v.pause();v.removeAttribute('src');v.load()}catch(e){}o.onend()}
+    function arm(t,ms){clearTimeout(sd);sd=setTimeout(()=>{if(t===tok)next()},ms)}
+    function next(){clean();if(done)return;if(i>=segs.length)return finish();const t=++tok,skip=()=>{if(t===tok)next()};url=URL.createObjectURL(segs[i++].blob);
+      v.onloadeddata=()=>{if(t!==tok)return;v.defaultPlaybackRate=v.playbackRate=o.rate;v.play().catch(skip);arm(t,3000)};
+      v.ontimeupdate=()=>{if(t===tok)arm(t,3000)};v.onended=skip;v.onerror=skip;arm(t,2500);v.src=url}
+    next();return {stop:finish,get idx(){return i},n:segs.length}}
+  async function replayGo(){if(REP)return replayStop();if(!RING.on)return toast('⏪ 리플레이 녹화가 꺼져 있습니다 (③ 자동 연출)');
+    REP={starting:true};await ringCut();
+    const now=Date.now(),m=MARKS[MARKS.length-1],mk=m&&now-m.t<60000?m:null;
+    const from=mk?mk.t-CFG.repPre*1000:now-CFG.repPre*1000,to=mk?mk.t+CFG.repPost*1000:now;
+    const segs=RING.segs.filter(x=>x.t1>from&&x.t0<to);
+    if(!segs.length){REP=null;ringBegin();return toast('녹화된 장면이 아직 없습니다')}
+    REP={label:mk?mk.text.replace(/^.*? — /,''):'',segs:segs.length,start:performance.now()};
+    REP.p=playReplay(repv,segs,{rate:+CFG.repRate||0.5,onend(){REP=null;ringBegin();updUI();publish()}});
+    toast('⏪ 리플레이'+(mk?': '+mk.text:' (최근 '+CFG.repPre+'초)'));updUI();publish()}
+  function replayStop(){if(REP&&REP.p)REP.p.stop()}
+  function repBadge(ctx,now){const T=CTH[S.settings.theme]||CTH.dark,x=1500,y=40,w=380,h=64,blink=Math.floor(now/600)%2;
+    ctx.save();ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(x,y,w,h);ctx.fillStyle=T.ac;ctx.fillRect(x,y,10,h);
+    ctx.fillStyle=blink?'#f85149':'#ff8b84';ctx.beginPath();ctx.arc(x+44,y+h/2,12,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.font=`900 36px ${CFONT}`;ctx.fillText('REPLAY',x+70,y+h/2+1);
+    ctx.font=`800 26px ${CFONT}`;ctx.fillStyle='rgba(255,255,255,.75)';ctx.textAlign='right';ctx.fillText('×'+(+CFG.repRate||0.5),x+w-18,y+h/2+1);
+    if(REP&&REP.label){ctx.font=`700 24px ${CFONT}`;const tw=Math.min(700,ctx.measureText(REP.label).width+40);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x+w-tw,y+h+6,tw,40);
+      ctx.fillStyle='#fff';ctx.fillText(REP.label,x+w-20,y+h+27,660)}
+    ctx.restore()}
   let analyser=null,meterBuf=null;
   function frame(){const W=pgm.width,H=pgm.height,now=performance.now();for(const id in BARS)drawBars(camOf(id),BARS[id],now);pctx.setTransform(1,0,0,1,0,0);
     let p=1;if(TR){p=Math.min(1,(now-TR.start)/TR.ms);if(p>=1)TR=null}
-    if(!TR)layer(PG,W,H);
+    if(REP&&REP.p){if(repv.readyState>=2&&repv.videoWidth)pctx.drawImage(repv,0,0,W,H)}
+    else if(!TR)layer(PG,W,H);
     else if(TR.type==='fade'){layer(TR.from,W,H);pctx.globalAlpha=ease(p);layer(TR.to,W,H);pctx.globalAlpha=1}
     else if(TR.type==='wipe'){const e=ease(p);layer(TR.from,W,H);pctx.save();pctx.beginPath();pctx.rect(0,0,W*e,H);pctx.clip();layer(TR.to,W,H);pctx.restore();
       pctx.fillStyle=(CTH[S.settings.theme]||CTH.dark).ac;pctx.fillRect(W*e-6*W/1920,0,12*W/1920,H)}
     else layer(p<.5?TR.from:TR.to,W,H);
-    pctx.setTransform(W/1920,0,0,H/1080,0,0);gfx(pctx,now);
+    if(RING.on&&RING.rec&&!REP)rctx.drawImage(pgm,0,0,REPW,REPH);ringTick();
+    pctx.setTransform(W/1920,0,0,H/1080,0,0);gfx(pctx,now);if(REP&&REP.p)repBadge(pctx,now);
     if(TR&&TR.type==='stinger')stinger(pctx,p);
     if(analyser){analyser.getByteTimeDomainData(meterBuf);let pk=0;for(let i=0;i<meterBuf.length;i+=4)pk=Math.max(pk,Math.abs(meterBuf[i]-128));
       const m=$('meter');m.style.width=Math.min(100,pk/128*160)+'%';m.style.background=pk>115?'#f85149':pk>80?'#d29922':'#3fb950'}
@@ -1448,16 +1502,18 @@ if(MODE==='studio'){
   function pick(t){if(CFG.mode==='pvw'){PV=t;updUI()}else go(t)}
   function take(){if(PV)go(PV)}
   let pubJ='';
-  function publish(){const v={pgm:PG.scene,cam:PG.cam,scenes:CFG.scenes.map(s=>({id:s.id,name:s.name})),cams:CFG.cams.filter(c=>c.dev&&c.dev!=='none').map(c=>({id:c.id,name:c.name}))};
+  function publish(){const v={pgm:PG.scene,cam:PG.cam,scenes:CFG.scenes.map(s=>({id:s.id,name:s.name})),cams:CFG.cams.filter(c=>c.dev&&c.dev!=='none').map(c=>({id:c.id,name:c.name})),rep:RING.on?(REP?2:1):0};
     const j=JSON.stringify(v);if(j===pubJ)return;pubJ=j;S.view.studio=v;commit(true)}
   function onState(){ // 다른 기기·창에서 상태가 바뀌었을 때
     const v=S.view;
     if(v.sreq&&v.sreq.ts>lastReq){lastReq=v.sreq.ts;if(v.sreq.t==='scene'){const sc=CFG.scenes.find(s=>s.id===v.sreq.id);if(sc)go(sceneTarget(sc))}
-      else if(v.sreq.t==='cam')go({cam:v.sreq.id,pip:''});toast('📱 원격 전환: '+(v.sreq.t==='scene'?(CFG.scenes.find(s=>s.id===v.sreq.id)||{}).name:camName(v.sreq.id)))}
+      else if(v.sreq.t==='cam')go({cam:v.sreq.id,pip:''});else if(v.sreq.t==='replay'){replayGo()}
+      if(v.sreq.t!=='replay')toast('📱 원격 전환: '+(v.sreq.t==='scene'?(CFG.scenes.find(s=>s.id===v.sreq.id)||{}).name:camName(v.sreq.id)))}
     if(v.scene!==lastFollow){const prev=lastFollow;lastFollow=v.scene;
       if(CFG.autoFollow){const sc=v.scene==='live'?(prev==='break'||prev==='pre'?defScene():null):CFG.scenes.find(s=>s.gfx===v.scene);
         if(sc&&PG.scene!==sc.id){go(sceneTarget(sc),{noGfx:true});if(v.scene==='live'){S.view.showBatter=!!sc.bat;S.view.showLine=!!sc.line;commit()}}}}
     if(S.plays.length>lastPlays){const add=S.plays.slice(lastPlays);lastPlays=S.plays.length;
+      const nw=Date.now();add.forEach(p=>{if(p.ts&&Math.abs(nw-p.ts)<60000)MARKS.push({t:nw,text:p.text})});MARKS=MARKS.slice(-50);
       if(CFG.autoWide&&add.some(p=>/ — (1루타|2루타|3루타|홈런|땅볼|뜬공|직선타|희생|병살타|실책출루|야수선택)/.test(p.text))&&PG.cam!==CFG.wideCam&&RT[CFG.wideCam]&&RT[CFG.wideCam].status==='ok'){
         const back={cam:PG.cam,pip:PG.pip,scene:PG.scene};go({cam:CFG.wideCam,pip:'',scene:PG.scene},{noGfx:true});wideBack=back;
         setTimeout(()=>{if(wideBack===back&&PG.cam===CFG.wideCam){go(back,{noGfx:true});wideBack=null}},(+CFG.wideSec||4)*1000)}}
@@ -1478,6 +1534,7 @@ if(MODE==='studio'){
     $('transBtns').innerHTML=Object.entries(TRANS).map(([k,l])=>`<button class="btn sm ${CFG.trans===k?'on':''}" data-trans="${k}">${l}</button>`).join('');
     $('modeBtns').innerHTML=`<button class="btn sm ${CFG.mode==='direct'?'on':''}" data-mode="direct">즉시 전환</button><button class="btn sm ${CFG.mode==='pvw'?'on':''}" data-mode="pvw">미리 고르고 전환</button>`;
     $('tms').value=CFG.ms;$('tmsV').textContent=(CFG.ms/1000).toFixed(1)+'초';$('tms').disabled=CFG.trans==='cut';
+    $('repBtn').className='btn'+(REP?' on':'');$('repBtn').innerHTML=REP?'⏹ 리플레이 중지 <kbd>B</kbd>':'⏪ 리플레이 <kbd>B</kbd>';$('repBtn').disabled=!CFG.repOn;
     $('takeBtn').style.display=CFG.mode==='pvw'?'':'none';$('takeBtn').disabled=!PV;
     $('takeBtn').innerHTML=PV?`▶ 전환: ${esc(PV.scene?(CFG.scenes.find(s=>s.id===PV.scene)||{}).name:camName(PV.cam))} <kbd>Space</kbd>`:'▶ 전환 <kbd>Space</kbd>'}
   function renderGfxBtns(){const v=S.view;
@@ -1519,7 +1576,12 @@ if(MODE==='studio'){
     if((b=t.closest('[data-scdel]'))){if(CFG.scenes.length<=1)return;CFG.scenes.splice(+b.dataset.scdel,1);saveCfg();renderScenes();renderSceneCfg();updUI();publish();return}
     if((b=t.closest('[data-ccreset]'))){const c=CFG.cams[+b.dataset.ccreset];c.zoom=1;c.px=0;c.py=0;saveCfg();renderCamCfg();return}
   });
-  $('takeBtn').onclick=take;
+  $('takeBtn').onclick=take;$('repBtn').onclick=()=>replayGo();
+  $('repOn').checked=!!CFG.repOn;$('repOn').onchange=e=>{CFG.repOn=e.target.checked;saveCfg();CFG.repOn?ringStart():ringStop();updUI();publish()};
+  [['repPre',3,30,10],['repPost',0,10,1]].forEach(([k,a,b,d])=>{$(k).value=CFG[k];$(k).onchange=e=>{CFG[k]=Math.min(b,Math.max(a,+e.target.value||d));e.target.value=CFG[k];saveCfg()}});
+  $('repRate').value=String(CFG.repRate);$('repRate').onchange=e=>{CFG.repRate=+e.target.value;saveCfg()};
+  setInterval(()=>{const el=$('repInfo');if(el)el.textContent=RING.on?`녹화 중 · ${RING.segs.length}조각 · ${(ringMem()/1048576).toFixed(1)}MB`:''},1000);
+  if(CFG.repOn)ringStart();
   $('tms').oninput=e=>{CFG.ms=+e.target.value;saveCfg();$('tmsV').textContent=(CFG.ms/1000).toFixed(1)+'초'};
   $('camCfg').addEventListener('input',e=>{const [i,f]=(e.target.dataset.cc||'').split(':');if(!f)return;const c=CFG.cams[+i];
     if(f==='name'){c.name=e.target.value;saveCfg();renderScenes();document.querySelectorAll('.tile .tl')[+i].innerHTML=`<kbd>${+i+1}</kbd> ${esc(c.name)}`;publish();return}
@@ -1550,6 +1612,7 @@ if(MODE==='studio'){
     if(k==='escape'){e.preventDefault();capHide();return}
     if(/^[1-5]$/.test(k)){const c=CFG.cams[+k-1];if(c){e.preventDefault();pick({cam:c.id,pip:'',scene:''})}return}
     const si=SKEYS.indexOf(k);if(si>=0&&CFG.scenes[si]){e.preventDefault();pick(sceneTarget(CFG.scenes[si]));return}
+    if(k==='b'){e.preventDefault();replayGo();return}
     if(k===' '||k==='enter'){e.preventDefault();take()}});
 
   /* ================= 소리 ================= */
@@ -1818,7 +1881,7 @@ if(MODE==='m'){
     <h3>후보</h3><div class="mlist">${bench.map(p=>MB('edit:'+p.id,`<b>·</b> ${esc(pn(p.id))}`)).join('')||'<p class="mhint">후보 없음</p>'}${MB('addbench','＋ 후보 추가')}</div>
     <div class="mgrid g2" style="margin-top:10px">${MB('sub:'+(luTeam===batT(S.game)?'ph':'def'),'🔁 교체 등록','p')}${MB('sub:pit','⚾ 투수 교체','p')}</div>`)}
   function camSheet(){const SV=S.view.studio;if(!SV||!SV.scenes)return sheet(`<h3>🎥 화면 전환</h3><p class="mhint">노트북에서 「🎬 방송 스튜디오」를 열면 여기서 장면과 카메라를 바꿀 수 있습니다.</p>`);
-    sheet(`<h3>🎥 장면 전환 <span class="mhint">방송 스튜디오로 바로 전환</span></h3><div class="mgrid g2">${SV.scenes.map(x=>MB('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'on':'')).join('')}</div>
+    sheet(`${SV.rep?`<div class="mgrid g1" style="margin-bottom:8px">${MB('sreq:replay:go',SV.rep===2?'⏹ 리플레이 중지':'⏪ 리플레이 (방금 장면 느리게)','p')}</div>`:''}<h3>🎥 장면 전환 <span class="mhint">방송 스튜디오로 바로 전환</span></h3><div class="mgrid g2">${SV.scenes.map(x=>MB('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'on':'')).join('')}</div>
     <h3>카메라만 바꾸기</h3><div class="mgrid g3">${SV.cams.map(x=>MB('sreq:cam:'+x.id,esc(x.name),SV.cam===x.id&&!SV.pgm?'on':'')).join('')}</div>`)}
   const mCap={cat:'ALL',...capPref(),edit:null};
   function capDurBtns(){return `<div class="mgrid g4">${[[3,'3초'],[5,'5초'],[8,'8초'],[0,'계속']].map(([d,l])=>MB('capdur:'+d,l,mCap.dur===d?'on':'')).join('')}</div>`}
@@ -1954,7 +2017,7 @@ function renderLive(){
   const g=S.game,v=S.view,c=cur(g),fT=S.teams[fldT(g)],pp=curPid(g),pt=ps(pp),A=S.teams.away,H=S.teams.home;
   document.getElementById('scenes').innerHTML=[['pre','⏳ 경기 전'],['live','🔴 경기 중'],['break','🔄 공수교대'],['final','🏁 경기 종료']].map(([k,l])=>B('scene:'+k,l,v.scene===k?'on':'')).join('');
   document.getElementById('togs').innerHTML=B('tog:showBatter','타자 정보',v.showBatter?'on':'')+B('tog:showLine','라인스코어',v.showLine?'on':'','L')+B('tog:showEv','이벤트 배너',v.showEv?'on':'')+B('tog:showTicker','하단 자막',v.showTicker?'on':'')+B('camprev','📷 미리보기 카메라',camOn?'on':'');
-  const SV=S.view.studio;document.getElementById('studioBtns').innerHTML=SV&&SV.scenes?`<div class="hint" style="width:100%;margin-top:6px">🎬 스튜디오 장면 전환</div>`+SV.scenes.map(x=>B('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'on':'')).join(''):'';
+  const SV=S.view.studio;document.getElementById('studioBtns').innerHTML=SV&&SV.scenes?`<div class="hint" style="width:100%;margin-top:6px">🎬 스튜디오 장면 전환</div>`+SV.scenes.map(x=>B('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'on':'')).join('')+(SV.rep?B('sreq:replay:go',SV.rep===2?'⏹ 리플레이 중지':'⏪ 리플레이',SV.rep===2?'on':''):''):'';
   const d=(n,m,cl)=>Array.from({length:m},(_,i)=>`<i class="d ${i<n?cl:''}"></i>`).join('');
   document.getElementById('sit').innerHTML=`<div class="sit">
       <div class="inn2">${halfTxt(g)}</div>

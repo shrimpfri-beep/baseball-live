@@ -55,6 +55,7 @@
 - 송출 규격(유튜브 권장): H.264 · **CBR** · **키프레임 2초** · AAC 48kHz 스테레오. `송출도우미/server.js`의 `buildArgs()`에서만 바꾼다.
 - 스튜디오 프레임은 **워커 타이머**로 돌린다(창이 가려져도 송출 유지). `requestAnimationFrame`으로 바꾸지 않는다.
 - 비밀값(유튜브 스트림 키, PIN, 설정.json, **사이트 암호**)은 **절대 커밋하지 않는다**.
+- **리플레이**(스튜디오 전용, 상태 `S`에 저장하지 않음): `frame()`에서 그래픽 전 화면을 `rcv`(1280×720)에 복사 → `RING`(2초마다 새 `MediaRecorder`, 최근 20조각) → `replayGo()`가 `MARKS`(스튜디오가 새 `plays`를 받은 시각) 기준 조각을 `playReplay()`로 재생. 조각 교체는 `frame()`의 `ringTick()`(워커 타이머). 원격은 `sreq {t:'replay'}`, 상태 표시는 `S.view.studio.rep`(0 꺼짐·1 녹화·2 재생). REPLAY 배지는 스튜디오 캔버스 전용(`repBadge`)이라 `ovHTML()`에는 넣지 않는다.
 - **휴대폰 무선 카메라**: `#cam` 모드(휴대폰) → `netConnect('cam')` → `{t:'sig'}` 메시지로 offer/answer/tally/bye를 경기방 DO가 중계(`relay`) → 스튜디오 `onPhoneSig`가 `PHONES[slot]` 생성, 카메라 슬롯 `dev:'phone'`. 영상은 WebRTC P2P(STUN만, TURN 없음 → 같은 와이파이 전제). cam 역할은 `set` 불가.
 - **사이트 암호**는 Cloudflare 비밀값 `SITE_PASSWORD`로만 설정한다(코드·wrangler.jsonc·문서에 실제 값 금지). Worker(`site/src/worker.js`)가 쿠키 `bb_auth`(=HMAC 열쇠)로 모든 요청을 잠그고, `?key=열쇠` 링크(휴대폰 QR·OBS 주소)는 쿠키를 심은 뒤 주소에서 지운다. 로컬 `wrangler dev`에는 `--var SITE_PASSWORD:…`(테스트는 `test-pass-1234`).
 - **설정 저장**: `settingsBundle()`/`applyBundle()` — 팀·경기설정·자막·스튜디오(`bbcast-studio2`). 스트림 키(`key`)는 서버·파일 어디에도 넣지 않는다. 서버 저장은 `/__settings`(Durable Object `__settings__`), 암호가 켜져 있을 때만.
