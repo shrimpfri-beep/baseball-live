@@ -12,7 +12,7 @@
 | `송출도우미/server.js` | 브라우저 합성 영상(WebM) → FFmpeg → 유튜브 RTMPS. `ws://127.0.0.1:8890` | 방송 노트북(Node) |
 | `tools/*.ps1`, `1~4_*.bat` | 윈도우 설치·경기 시작·재배포·장비 점검 자동화 | 방송 노트북 |
 | `tests/*.spec.mjs` | Playwright 종단 테스트(가상 카메라·테스트 송출 포함) | 개발 PC |
-| `docs/설계서.md` | 전체 구조·카메라·장면 전환 설계 | |
+| `docs/설계서.md` | 조작 화면 디자인(색 토큰·버튼 크기·단축키·길게 누르기) | |
 
 ## 화면(해시 모드) — `index.html` 하나로 동작
 | URL | 모드 | 코드 위치 |
@@ -40,7 +40,7 @@
 5. **캔버스 그래픽 렌더러** `makeCanvasGfx()` — 방송 스튜디오 송출 화면용
 6. **경기 로직** `RES`(결과 표), `doPA(code)`, `GAME`(볼·스트·파울 등), `runnerAct()`, `force()`, `addOuts()`, `endHalf()`, `doAct(action)` 라우터
 7. **동기화·렌더 연결** `localSync()`, `broadcast()`, `commit(soft)`, `applyIncoming(s, fromRoom)`, `renderUI`(모드별로 교체)
-8. **스튜디오** `CFG`, `RT`(카메라 런타임), `openCam()`, 테스트 소스(`drawBars`, 파일), `go()/pick()/take()` 전환, `onState()` 자동 연출, `startStream()/onEnded()` 송출
+8. **스튜디오** `CFG`, `RT`(카메라 런타임), `openCam()`, 테스트 소스(`drawBars`, 파일), `go()/pick()/take(cut)` 전환, `drawPvw()`(PVW 화면), `FTB`/`setFtb()`(화면 검게), `onState()` 자동 연출, 리플레이(`RING`·`replayGo()`), `qList()/qSend()`(자막 바로 보내기), `startStream()/onEnded()` 송출. 화면은 `[data-stab]` 탭 2개: `#stAir`(방송)·`#stPrep`(준비, 설정 ①~⑧)
 9. **휴대폰** `renderM()`, 시트(`resSheet`, `runnerSheet`, `camSheet`, `lineupSheet`…)
 10. **데스크톱 컨트롤** `renderLive/renderLineup/renderReport/renderSettings`, `openSub()`(교체), `openRoom()`(QR)
 
@@ -55,6 +55,8 @@
 - 송출 규격(유튜브 권장): H.264 · **CBR** · **키프레임 2초** · AAC 48kHz 스테레오. `송출도우미/server.js`의 `buildArgs()`에서만 바꾼다.
 - 스튜디오 프레임은 **워커 타이머**로 돌린다(창이 가려져도 송출 유지). `requestAnimationFrame`으로 바꾸지 않는다.
 - 비밀값(유튜브 스트림 키, PIN, 설정.json, **사이트 암호**)은 **절대 커밋하지 않는다**.
+- **조작 화면 규칙**(→ `docs/설계서.md`): 색은 `:root`의 `--c-*` 토큰과 `k-*` 클래스로만 칠한다(색 하나 = 뜻 하나). 위험한 동작(경기 종료·종료 장면·FTB·방송 종료)은 `BH()`/`MH()`(`data-hold`) 길게 누르기 버튼으로 만들고 단축키를 주지 않는다. 장면 단축키는 `SFK`(F1~F4·F6~F9, F5·F11·F12 제외)를 기록 창(원격 `sreq`)과 스튜디오가 함께 쓴다. `SFK`·`BH`는 모드 분기보다 위에 있다(TDZ). 기록 창: Shift+1~5 = 스튜디오 카메라, F10 = 리플레이. 스튜디오: 1~5 카메라, Space 전환, Enter 즉시 컷, B/F10 리플레이, Ctrl+1~6 자막.
+- **리플레이**(스튜디오 전용, 상태 `S`에 저장하지 않음): `frame()`에서 그래픽 전 화면을 `rcv`(1280×720)에 복사 → `RING`(2초마다 새 `MediaRecorder`, 최근 20조각) → `replayGo()`가 `MARKS`(스튜디오가 새 `plays`를 받은 시각) 기준 조각을 `playReplay()`로 재생. 조각 교체는 `frame()`의 `ringTick()`(워커 타이머). 원격은 `sreq {t:'replay'}`, 상태 표시는 `S.view.studio.rep`(0 꺼짐·1 녹화·2 재생). REPLAY 배지는 스튜디오 캔버스 전용(`repBadge`)이라 `ovHTML()`에는 넣지 않는다.
 - **휴대폰 무선 카메라**: `#cam` 모드(휴대폰) → `netConnect('cam')` → `{t:'sig'}` 메시지로 offer/answer/tally/bye를 경기방 DO가 중계(`relay`) → 스튜디오 `onPhoneSig`가 `PHONES[slot]` 생성, 카메라 슬롯 `dev:'phone'`. 영상은 WebRTC P2P(STUN만, TURN 없음 → 같은 와이파이 전제). cam 역할은 `set` 불가.
 - **사이트 암호**는 Cloudflare 비밀값 `SITE_PASSWORD`로만 설정한다(코드·wrangler.jsonc·문서에 실제 값 금지). Worker(`site/src/worker.js`)가 쿠키 `bb_auth`(=HMAC 열쇠)로 모든 요청을 잠그고, `?key=열쇠` 링크(휴대폰 QR·OBS 주소)는 쿠키를 심은 뒤 주소에서 지운다. 로컬 `wrangler dev`에는 `--var SITE_PASSWORD:…`(테스트는 `test-pass-1234`).
 - **설정 저장**: `settingsBundle()`/`applyBundle()` — 팀·경기설정·자막·스튜디오(`bbcast-studio2`). 스트림 키(`key`)는 서버·파일 어디에도 넣지 않는다. 서버 저장은 `/__settings`(Durable Object `__settings__`), 암호가 켜져 있을 때만.

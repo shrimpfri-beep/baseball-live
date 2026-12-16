@@ -111,7 +111,7 @@ test("스튜디오와 휴대폰에서도 자막을 보내고 내릴 수 있다",
   await m.setViewportSize({ width: 390, height: 844 });
   await openMode(m, "m");
   await m.click('[data-m="close"]').catch(() => {}); // 경기방 입장 안내 닫기
-  await m.click('.m-top [data-m="caps"]');
+  await m.click('.m-nav [data-m="caps"]');
   await m.click('[data-m="caps:SIT"]');
   await expect(m.locator(".mcap")).toHaveCount(4);
   await m.click('[data-m="capgo:SIT-03"]');
@@ -123,7 +123,7 @@ test("스튜디오와 휴대폰에서도 자막을 보내고 내릴 수 있다",
   await expect(page.locator("#capMount [data-c='stat']")).toContainText("승리까지 남은 아웃카운트 1개");
 
   // 고쳐서 보내기
-  await m.click('.m-top [data-m="caps"]');
+  await m.click('.m-nav [data-m="caps"]');
   await m.click('[data-m="capsel:SIT-04"]');
   await m.fill("#cP2", "끝까지 간다!");
   await m.click('[data-m="capsend"]');
