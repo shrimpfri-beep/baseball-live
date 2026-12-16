@@ -152,7 +152,8 @@ body.mode-overlay .viewport,body.mode-stage .viewport{position:fixed;inset:0}
 .tab.on{background:var(--c-sel);color:var(--c-selfg)}
 .sp{flex:1}
 .page{display:none;padding:12px}.page.on{display:block}
-.live{display:grid;grid-template-columns:minmax(340px,.62fr) minmax(0,1.38fr);gap:12px}
+.live{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(470px,1fr);gap:12px}
+.live>section{min-width:0}
 @media(max-width:1000px){.live{grid-template-columns:1fr}}
 .panel{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:12px;margin-bottom:12px}
 .panel h3{margin:0 0 8px;font-size:12px;color:#8b949e;font-weight:800;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
@@ -166,7 +167,29 @@ body.mode-overlay .viewport,body.mode-stage .viewport{position:fixed;inset:0}
 .btn.t2{min-height:60px;font-size:19px;font-weight:900;padding:6px 4px;white-space:normal;word-break:keep-all;line-height:1.15}
 @media(max-width:1500px){.btn.t2{font-size:16px}.btn.t2 kbd{font-size:10px;padding:0 4px}}
 .btn.t3{min-height:52px;font-size:17px;font-weight:800}
-.pitch{margin-bottom:10px}
+.pitch{display:grid;grid-template-columns:1fr 1fr .9fr .62fr;gap:8px;margin-bottom:8px}
+.pitch .btn.t1{min-height:56px;font-size:21px;gap:8px}.pitch .sub2{display:grid;gap:4px}.pitch .sub2 .btn{min-height:26px;padding:2px 6px;font-size:12px;font-weight:800}
+.pdots{display:inline-flex;gap:4px}.pdots i{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;opacity:.45}.pdots i.f{background:currentColor;opacity:1}
+.kpad{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr));gap:6px;align-items:stretch;margin-bottom:8px}
+.kpad .gl{font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#161b22;writing-mode:horizontal-tb}
+.kpad .btn{min-height:44px;font-size:15px;font-weight:900;padding:4px 6px;justify-content:space-between}
+.kpad .btn kbd,.pitch .btn.t1 kbd{font-size:13px;min-width:22px;text-align:center;background:rgba(0,0,0,.35);color:#fff;border-color:transparent}
+.ogl{color:#FCA5A5}.ogl .pdots{color:var(--c-out);margin-left:4px}
+.chgbar{background:var(--c-out);color:#fff;font-weight:900;border-radius:8px;padding:6px 12px;font-size:18px;animation:blinkb 1s steps(2) infinite}
+@keyframes blinkb{50%{opacity:.75}}
+.rp-hot{box-shadow:0 0 0 2px var(--c-run) inset}.rp-hint{color:var(--c-run);font-weight:800;font-size:13px}
+#p-live section>.panel{margin-bottom:8px;padding:10px 12px}#p-live .panel h3{margin-bottom:6px}
+#p-live .sit{gap:12px}#p-live .sit .inn2,#p-live .sit .score{font-size:24px}#p-live .sit .cnt2{font-size:18px}
+#p-live .who{margin-top:6px;padding-top:6px}#p-live .who .bn{font-size:17px}#p-live .who .pl,#p-live .who .bl{font-size:12px}
+#p-live .who>.row{flex-direction:row!important}
+#p-live .runners{grid-template-columns:92px 1fr}#p-live .runners svg{width:92px;height:66px}#p-live .rrow{padding:2px 0}#p-live .rrow select{padding:3px 6px}
+.kpad .gl{flex-direction:column;gap:2px;line-height:1.1}.kpad .gl .pdots i{width:8px;height:8px;border-width:1.5px}
+@media(min-width:1001px){#p-live .live>section:first-child{display:flex;flex-direction:column;height:calc(100vh - 82px);position:sticky;top:62px}
+  #p-live .live>section:first-child>.panel:last-child{flex:1;min-height:60px;display:flex;flex-direction:column;margin-bottom:0}#p-live .plog{max-height:none;flex:1;min-height:0}}
+#p-live .btn.t3{min-height:44px}#p-live .sit>b{font-size:13px}
+@media(max-height:820px){#p-live .kpad .btn{min-height:38px}#p-live .kpad{gap:5px}#p-live .btn.t3{min-height:38px}.pitch .btn.t1{min-height:50px}.pitch .sub2 .btn{min-height:23px}
+  #p-live .who .bl{display:none}#p-live .keyhint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.camsel{display:flex;gap:6px;align-items:center;font-size:12px;color:#8b949e;margin:-4px 0 8px}.camsel select{padding:4px 6px;font-size:12px;max-width:260px}
 .resg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:10px;margin-bottom:10px}.resg .panel{margin:0;padding:10px}
 .resg h4{margin:0 0 6px;font-size:12px;font-weight:800;display:flex;gap:8px;align-items:center}
 .bot{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}.bot .panel{margin:0}
@@ -221,12 +244,13 @@ body.mode-overlay .viewport,body.mode-stage .viewport{position:fixed;inset:0}
 .runners{display:grid;grid-template-columns:120px 1fr;gap:10px;align-items:center}
 .runners svg{width:120px;height:86px}
 .runners svg .base{stroke:#8b949e;fill:#0d1117}.runners svg .base.on{fill:#facc15;stroke:#facc15}
-.rrow{display:grid;grid-template-columns:34px 1fr auto;gap:6px;align-items:center;padding:4px 0;border-top:1px solid #21262d}
+.rrow{display:grid;grid-template-columns:54px 1fr auto;gap:6px;align-items:center;padding:4px 0;border-top:1px solid #21262d}
 .rrow:first-child{border-top:0}
 .rrow .lb{font-weight:900;color:#8b949e;font-size:13px}
 .rrow .nm2{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rrow select{padding:4px 6px;font-size:13px}
 .plog{max-height:220px;overflow:auto;font-size:13px;line-height:1.55}
+#p-live .plog{max-height:160px}
 .plog div{padding:3px 0;border-top:1px solid #21262d}
 .plog b{color:#8b949e;font-weight:700;margin-right:6px}
 .adj{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
@@ -332,7 +356,14 @@ body.mode-m .m-bases button{height:46px;font-size:14px;display:flex;flex-directi
 body.mode-m .m-bases button.on{background:var(--c-run);border-color:var(--c-run);color:#2A1800}
 .m-res{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 body.mode-m .m-res button{height:54px;font-size:15px;padding:0 2px;word-break:keep-all;line-height:1.1}
-@media (max-height:780px){.m-main{gap:6px}.m-top{padding-top:4px}.m-sit{padding:6px 12px}.mi{font-size:30px}.ms div{font-size:15px}.ms b{font-size:21px}.mc .d{width:12px;height:12px}
+@media (max-height:780px){.m-sit{padding:4px 12px;gap:10px}.mi{font-size:26px!important}.ms div{font-size:14px!important;padding:0}.ms b{font-size:19px!important}.ms i{height:14px}.mc{gap:2px}.mc .d{width:11px!important;height:11px!important}
+  .m-bat{grid-template-columns:38px 1fr 38px;padding:3px}.mb-n{font-size:15px!important}.mb-p{font-size:11px}body.mode-m .m-bat button.nav{height:36px;font-size:16px}
+  body.mode-m .m-res button{height:38px!important}body.mode-m .m-bases button{height:36px!important}.m-bases span{font-size:10px}.m-bar button{height:38px!important}
+  .m-top button.sm{padding:5px 10px!important}}
+@media (max-height:620px){body.mode-m .m-pad .mp1 button{height:66px!important;font-size:20px;gap:4px}body.mode-m .m-pad .mp2 button{height:38px!important}.m-bar button{height:34px!important}body.mode-m .m-bases button{height:32px!important}
+  body.mode-m .m-res button{height:34px!important;font-size:13px!important}.mb-p{display:none}.m-main{gap:4px!important}.m-res{gap:4px}}
+@media (max-height:780px){body.mode-m .m-pad .mp1 button{height:80px}body.mode-m .m-pad .mp2 button{height:44px}.m-pad{padding:6px 10px;gap:5px}
+  .m-main{gap:4px;padding-bottom:4px!important}body.mode-m .m-nav button{height:48px!important}.m-res{gap:4px!important}.m-top{padding-top:4px}.m-sit{padding:6px 12px}.mi{font-size:30px}.ms div{font-size:15px}.ms b{font-size:21px}.mc .d{width:12px;height:12px}
   .m-bat{padding:4px}.mb-l{display:none}.mb-n{font-size:17px}body.mode-m .m-bases button{height:40px}.m-pitch button{height:72px!important}
   body.mode-m .m-res button{height:46px;font-size:14px}.m-bar button{height:44px}body.mode-m .m-nav button{height:52px}}
 .m-top{display:flex;align-items:center;gap:6px;padding:8px 10px 0;font-size:12px;font-weight:700;color:#8b949e}
@@ -360,6 +391,13 @@ body.mode-m .mbase.on{background:#facc15;color:#111;border-color:#facc15}
 .mhome{position:absolute;left:50%;top:88%;transform:translate(-50%,-50%);font-size:20px;text-align:center}
 .mhome em{font-style:normal;font-size:12px;font-weight:800;background:#f0883e;color:#111;padding:3px 10px;border-radius:999px}
 .m-pitch{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px}
+.m-pad{flex:none;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-top:1px solid #263042;background:#0B1019}
+.m-pad .mp1{display:grid;grid-template-columns:1fr 1fr;gap:8px}.m-pad .mp2{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:6px}
+body.mode-m .m-pad .mp1 button{height:96px;font-size:24px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+body.mode-m .m-pad .mp2 button{height:52px;font-size:15px}body.mode-m .m-pad .mp2 button:first-child{font-size:19px}
+.m-pad .pdots{display:inline-flex;gap:6px}.m-pad .pdots i{width:14px;height:14px;border-radius:50%;border:2.5px solid currentColor;opacity:.4}.m-pad .pdots i.f{background:currentColor;opacity:1}
+.mchg{background:var(--c-out);color:#fff;font-weight:900;text-align:center;border-radius:10px;padding:6px;font-size:16px}.mchg small{font-weight:600;opacity:.85}
+.mflash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:50}.mflash.on{animation:mfl .18s ease-out}@keyframes mfl{0%{opacity:.4}100%{opacity:0}}
 .m-pitch button{height:88px;font-size:23px}
 body.mode-m .m-hit{height:62px;font-size:21px}
 .m-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -462,6 +500,7 @@ details.panel[open]>summary{margin-bottom:8px}
 const KEY='bbcast-v2', AKEY='bbcast-archive-v2';
 const [MODE0,QS]=(location.hash||'#control').slice(1).split('?');
 const MODE=MODE0||'control',HP=new URLSearchParams(QS||'');
+const CID=Math.random().toString(36).slice(2,8); // 이 창의 이름표 (3아웃 공수교대를 누가 실행할지)
 const POS=[['P','투수'],['C','포수'],['1B','1루수'],['2B','2루수'],['3B','3루수'],['SS','유격수'],['LF','좌익수'],['CF','중견수'],['RF','우익수'],['DH','지명타자'],['PH','대타'],['PR','대주자']];
 const PK=Object.fromEntries(POS);
 const KO2CODE={'투':'P','투수':'P','포':'C','포수':'C','1루':'1B','1루수':'1B','2루':'2B','2루수':'2B','3루':'3B','3루수':'3B','유':'SS','유격수':'SS','좌':'LF','좌익수':'LF','중':'CF','중견수':'CF','우':'RF','우익수':'RF','지':'DH','지명':'DH','지명타자':'DH'};
@@ -820,7 +859,7 @@ function defaults(){return{
   settings:{title:'2026 리그 경기',date:today(),venue:'',innings:7,theme:'dark',pos:'tl',autoChange:true,autoBreak:true},
   teams:{away:newTeam('원정','AWAY','#c8102e'),home:newTeam('홈','HOME','#1d4ed8')},
   view:{scene:'pre',showBatter:true,showLine:false,showTicker:false,showEv:true,ticker:'',ev:null,cap:{on:false,item:null,ts:0,dur:5,pos:'low'}},
-  game:{started:false,ended:false,inning:1,half:'top',balls:0,strikes:0,outs:0,bases:[null,null,null],
+  game:{started:false,ended:false,inning:1,half:'top',balls:0,strikes:0,outs:0,chg:0,chgBy:'',bases:[null,null,null],
     line:{away:[0],home:[]},hits:{away:0,home:0},errors:{away:0,home:0},bi:{away:0,home:0}},
   stats:{},pstats:{},plays:[],subs:[],captions:capDefaults()
 };}
@@ -977,12 +1016,17 @@ function endHalf(g){
   if(S.settings.autoBreak&&S.view.scene==='live')S.view.scene='break';
 }
 function addOuts(g,n){g.outs+=n;ps(curPid(g)).outs+=n;
-  if(g.outs>=3){ps(curPid(g)).outs-=g.outs-3;if(S.settings.autoChange){endHalf(g);toast('3아웃 · 공수 교대 → '+halfTxt(g))}else g.outs=3}}
+  if(g.outs>=3){ps(curPid(g)).outs-=g.outs-3;g.outs=3;
+    // 3아웃은 바로 넘기지 않고 3초 동안 방송·기록 화면에 보여 준 뒤 공수교대 (그 사이 Z = 취소, 다음 입력 = 바로 교대)
+    if(S.settings.autoChange){g.chg=Date.now();g.chgBy=CID;const ev=S.view.ev;
+      if(ev&&Date.now()-ev.ts<400)ev.sub=(ev.sub?ev.sub+' · ':'')+'3아웃';else setEv('3 OUT','공수 교대');
+      toast('3아웃 · 3초 뒤 공수교대 (Z = 취소)')}}}
+function flushChg(g){if(!g.chg)return false;g.chg=0;g.chgBy='';endHalf(g);toast('공수 교대 → '+halfTxt(g));return true}
 function force(g,pid){const b=g.bases;let r=0;if(b[0]){if(b[1]){if(b[2])r+=score(g,b[2]);b[2]=b[1]}b[1]=b[0]}b[0]=pid;return r}
 const RES={
   '1B':{l:'1루타',h:1},'2B':{l:'2루타',h:2},'3B':{l:'3루타',h:3},'HR':{l:'홈런',h:4},
   BB:{l:'볼넷'},HBP:{l:'사구'},K:{l:'삼진'},GO:{l:'땅볼'},FO:{l:'뜬공'},LO:{l:'직선타'},
-  SF:{l:'희생플라이'},SH:{l:'희생번트'},E:{l:'실책출루'},FC:{l:'야수선택'},DP:{l:'병살타'}
+  SF:{l:'희생플라이'},SH:{l:'희생번트'},E:{l:'실책출루'},FC:{l:'야수선택'},DP:{l:'병살타'},KN:{l:'낫아웃 출루'}
 };
 function doPA(code,counted){
   const g=S.game,c=cur(g),b=g.bases,s=st(c.pid),pp=curPid(g),pt=ps(pp),R=RES[code];
@@ -995,6 +1039,7 @@ function doPA(code,counted){
     if(R.h===4){runs+=score(g,c.pid);s.hr++;pt.hr++}else nb[R.h-1]=c.pid;g.bases=nb;
   }else if(code==='BB'||code==='HBP'){runs+=force(g,c.pid);if(code==='BB'){s.bb++;pt.bb++}else{s.hbp++;pt.hbp++}}
   else if(code==='K'){s.ab++;s.so++;pt.so++;outs=1}
+  else if(code==='KN'){s.ab++;s.so++;pt.so++;runs+=force(g,c.pid);rbi=false}
   else if(code==='GO'||code==='FO'||code==='LO'){s.ab++;outs=1}
   else if(code==='SF'){outs=1;if(outsBefore<2&&b[2]){runs+=score(g,b[2]);b[2]=null}}
   else if(code==='SH'){outs=1;if(outsBefore<2){for(let i=2;i>=0;i--)if(b[i]){if(i===2)runs+=score(g,b[2]);else b[i+1]=b[i];b[i]=null}}}
@@ -1013,13 +1058,14 @@ function doPA(code,counted){
 }
 const GAME={
   ball:g=>{ps(curPid(g)).np++;g.balls++;if(g.balls>=4)doPA('BB',true)},
-  strike:g=>{ps(curPid(g)).np++;g.strikes++;if(g.strikes>=3)doPA('K',true)},
+  strike:g=>{ps(curPid(g)).np++;g.strikes++;if(g.strikes>=3){doPA('K',true);lastK={n:undo.length,ts:Date.now()}}},
   foul:g=>{ps(curPid(g)).np++;if(g.strikes<2)g.strikes++},
+  bfoul:g=>{ps(curPid(g)).np++;if(g.strikes<2)g.strikes++;else{doPA('K',true);toast('2스트라이크 번트 파울 = 삼진')}},
   runp:g=>{score(g,null);addPlay('득점 +1 (수동)')},
   runm:g=>{addRun(g,-1);const p=ps(curPid(g));p.r=Math.max(0,p.r-1)},
   next:g=>{resetCount(g);nextBatter(g)},prev:g=>{resetCount(g);nextBatter(g,-1)},
   change:g=>endHalf(g),
-  rout:g=>{addPlay('주자 아웃');addOuts(g,1)},
+  rout:g=>{const o=[0,1,2].filter(i=>g.bases[i]);if(o.length===1)runnerAct('out',o[0]);else{addPlay('주자 아웃');addOuts(g,1)}},
 };
 function runnerAct(k,i){const g=S.game,b=g.bases,pid=b[i];if(!pid)return;
   if(k==='adv'){if(i===2){score(g,pid);b[2]=null;addPlay(`${P(pid).name} 홈인`)}else if(b[i+1])return toast('앞 루가 비어 있지 않습니다');else{b[i+1]=pid;b[i]=null}}
@@ -1046,6 +1092,7 @@ function applyRemote(s){applyIncoming(s,true)}
 if(bc)bc.onmessage=e=>{if(e.data&&e.data.game)applyIncoming(e.data,false)};
 addEventListener('message',e=>{if(e.data&&e.data.type==='hello'&&e.source){if(!popups.includes(e.source))popups.push(e.source);e.source.postMessage({type:'state',S},'*')}});
 const snap=()=>{undo.push(JSON.stringify(S));if(undo.length>300)undo.shift()};
+let lastK=null; // 3번째 스트라이크 삼진 직후 표시 (낫아웃 전환용)
 
 function doAct(a){
   const [k,x,y]=a.split(':'),g=S.game;
@@ -1060,7 +1107,15 @@ function doAct(a){
   if(k==='bench-del'){const T=S.teams[x];T.roster=T.roster.filter(p=>p.id!==y);commit();return}
   if(k==='bulk')return applyBulk(x);
   if(k==='rep')return repAct(x,y);
+  if(k==='rout'&&g.bases.filter(Boolean).length>1)return toast(MODE==='m'?'주자가 여럿입니다: 베이스 버튼을 눌러 아웃될 주자를 고르세요':'주자가 여럿입니다: Alt+7·8·9(3·2·1루)로 아웃될 주자를 고르세요');
+  if(k==='run'&&!g.bases[+y])return toast(['1루','2루','3루'][+y]+'에 주자가 없습니다');
+  if(k==='dk3'){ // 낫아웃: 방금 3번째 스트라이크로 삼진 처리된 것을 출루로 바꿈
+    if(!lastK||undo.length!==lastK.n||Date.now()-lastK.ts>30000)return toast('낫아웃은 3번째 스트라이크를 입력한 직후에만 바꿀 수 있습니다');
+    const pre=JSON.parse(undo[undo.length-1]).game;if(pre.bases[0]&&pre.outs<2)return toast('1루에 주자가 있고 2아웃 전이면 낫아웃 출루가 안 됩니다(규칙)');
+    S=JSON.parse(undo.pop());lastK=null;snap();doPA('KN');commit();return}
+  if(g.chg&&(k==='end'||k==='adj')){g.chg=0;g.chgBy=''} // 경기 종료·수동 조정은 공수교대 대기를 취소
   snap();
+  if(g.chg&&!['scene','tog'].includes(k)&&flushChg(g)&&k==='change')return commit(); // 3아웃 대기 중 다음 입력 = 바로 공수교대
   if(k==='pa'||k==='ball'||k==='strike'||k==='foul'){if(!g.started){g.started=true}if(S.view.scene!=='live'&&S.view.scene!=='final')S.view.scene='live'}
   if(k==='pa')doPA(x);
   else if(k==='advall'){const b=g.bases;if(!b.some(Boolean)){undo.pop();return toast('주자가 없습니다')}for(let i=2;i>=0;i--)if(b[i]&&(i===2||!b[i+1]))runnerAct('adv',i)}
@@ -1081,6 +1136,10 @@ function doAct(a){
     if(x==='np'){const p=ps(curPid(g));p.np=Math.max(0,p.np+d)}}
   commit();
 }
+
+// 3아웃 대기 → 3초 뒤 공수교대. 대기를 건 창이 실행, 그 창이 닫혔으면 6초 뒤 다른 기록 창이 대신 실행
+if(MODE==='control'||MODE==='m')setInterval(()=>{const g=S.game;if(!g.chg)return;const age=Date.now()-g.chg;
+  if(age>=(g.chgBy===CID?3000:6000)){snap();flushChg(g);commit()}},300);
 
 /* =========================================================
    CONTROL — UI
@@ -1950,15 +2009,15 @@ if(MODE==='m'){
     <div class="m-main">
     <div class="m-sit" id="mSit"></div>
     <div class="m-bat" id="mBat"></div>
-    <div class="m-bases" id="mField"></div>
-    <div class="m-pitch">${MB('act:ball','볼','k-ball')}${MB('act:strike','스트라이크','k-str')}${MB('act:foul','파울','')}</div>
     <div class="m-res">${R2.map(([k,l,cl])=>MB('pa:'+k,l,cl)).join('')}${MB('act:rout','주자아웃','k-out2')}</div>
+    <div class="m-bases" id="mField"></div>
     <div class="m-bar">${MB('act:runp','득점 +1','k-run')}${MB('sub:ph','🔁 교체','')}${MB('act:change','공수교대','')}${MB('lineup','📝 라인업','')}</div>
     </div>
+    <div class="m-pad" id="mPad"></div>
     <nav class="m-nav">${MB('home','<i>⚾</i>기록','on')}${MB('cams','<i>🎥</i>화면')}${MB('caps','<i>💬</i>자막')}${MB('menu','<i>☰</i>메뉴')}</nav>
   </div>
   <div class="sheet" id="sheet"><div class="sheet-bg" data-m="close"></div><div class="sheet-body" id="sheetBody"></div></div>
-  <dialog id="subDlg"></dialog><div class="toast" id="toast"></div>`;
+  <dialog id="subDlg"></dialog><div class="toast" id="toast"></div><div class="mflash" id="mFlash"></div>`;
   const sheet=h=>{$('sheetBody').innerHTML=h;$('sheet').classList.add('on')};
   const closeSheet=()=>$('sheet').classList.remove('on');
   const sceneKo={pre:'경기 전',live:'경기 중',break:'공수교대',final:'경기 종료'};
@@ -1968,13 +2027,18 @@ if(MODE==='m'){
     $('mSit').innerHTML=`<div class="mi">${g.inning}<small>${g.half==='top'?'초':'말'}</small></div>
       <div class="ms"><div class="${batT(g)==='away'?'at':''}"><i style="--c:${esc(A.color)}"></i>${esc(A.short)}<b>${tot(g.line.away)}</b></div>
         <div class="${batT(g)==='home'?'at':''}"><i style="--c:${esc(H.color)}"></i>${esc(H.short)}<b>${tot(g.line.home)}</b></div></div>
-      <div class="mc"><div><span>B</span>${d(g.balls,3,'b')}</div><div><span>S</span>${d(g.strikes,2,'s')}</div><div><span>O</span>${d(g.outs,2,'o')}</div></div>`;
+      <div class="mc"><div><span>B</span>${d(g.balls,3,'b')}</div><div><span>S</span>${d(g.strikes,2,'s')}</div><div><span>O</span>${d(Math.min(2,g.outs),2,'o')}</div></div>`;
     $('mBat').innerHTML=`${MB('act:prev','◀','nav')}<div class="mb-c" data-m="sub:ph">
         <div class="mb-n">${c.i+1}번 ${esc(pn(c.pid))} <small>${PK[c.slot.pos]||c.slot.pos}</small></div>
         <div class="mb-l">${esc(todayLine(c.pid))}</div>
         <div class="mb-p">⚾ ${esc(P(pp).name)} · 투구 ${pt.np} · ${ip(pt.outs)}이닝 · ${pt.so}K</div></div>${MB('act:next','▶','nav')}`;
     const base=i=>{const pid=g.bases[i];return `<button class="${pid?'on':''}" data-m="base:${i}"><span>${i+1}루${pid?'':' ＋'}</span><b>${pid?esc(P(pid).name):'비어 있음'}</b></button>`};
     $('mField').innerHTML=base(2)+base(1)+base(0);
+    // 엄지 투구 패드: 위치 고정(스크롤해도 안 움직임), 버튼 안에 카운트 점
+    const pd=(n,m)=>`<span class="pdots">${Array.from({length:m},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}</span>`;
+    $('mPad').innerHTML=(g.chg?'<div class="mchg">3 OUT · 곧 공수교대 <small>(되돌리기 = 취소)</small></div>':'')
+      +`<div class="mp1">${MB('act:ball','볼'+pd(g.balls,3),'k-ball')}${MB('act:strike','스트라이크'+pd(g.strikes,2),'k-str')}</div>`
+      +`<div class="mp2">${MB('act:foul','파울','')}${MB('act:bfoul','번트파울','')}${MB('act:dk3','낫아웃 출루','')}</div>`;
     $('mNet').title=S.view.scene!=='live'?'방송: '+sceneKo[S.view.scene]:'';
     mStatus();
   }
@@ -2031,12 +2095,14 @@ if(MODE==='m'){
   function joinSheet(){sheet(`<h3>경기방 입장</h3><p class="mhint">노트북 「📡 휴대폰 연결」 화면의 QR을 찍거나, 방 코드와 PIN을 입력하세요.</p>
     <div class="mgrid g2"><input id="jCode" placeholder="방 코드" value="${esc(NET.room)}" autocapitalize="characters"><input id="jPin" placeholder="PIN" inputmode="numeric" value="${esc(NET.pin)}"></div>
     <div class="mgrid g2" style="margin-top:10px">${MB('close','나중에')}${MB('dojoin','입장','b')}</div>`)}
+  function flash(b){const f=$('mFlash');if(!f||!b)return;f.style.background=getComputedStyle(b).backgroundColor;f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
   function feedback(a,before){const g=S.game;
     if(S.plays.length>before){toast(S.plays[S.plays.length-1].text);buzz([30,40,30])}
     else if(a==='ball'||a==='strike'||a==='foul'){toast(`${{ball:'볼',strike:'스트라이크',foul:'파울'}[a]} · ${g.balls}B ${g.strikes}S`);buzz(a==='ball'?20:45)}
     else buzz(20)}
   document.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;wake();
     const m=b.dataset.m,[k,x,y]=m.split(':'),before=S.plays.length;
+    if((k==='act'||k==='pa'||k==='run')&&b.closest('.m-pad,.m-res'))flash(b);
     if(k==='act'){const a=m.slice(4);doAct(a);if(!a.startsWith('adj')&&!a.startsWith('tog')&&!a.startsWith('scene'))closeSheet();else menuSheet();feedback(a,before);return}
     if(k==='pa'){doAct(m);closeSheet();feedback(m,before);return}
     if(k==='run'){doAct(m);closeSheet();feedback(m,before);return}
@@ -2086,32 +2152,28 @@ app.innerHTML=`
 <div class="page" id="p-live"><div class="live">
   <section>
     <div class="preview">${stageHTML(false)}</div>
-    <div class="panel"><h3>화면 장면</h3><div class="grid g4" id="scenes"></div>
+    <div class="camsel">📷 경기 화면 카메라 <select id="ctlCam"><option value="">끄기 (그래픽만)</option></select><span class="hint">넓은 화면 카메라 권장 — 주자·수비가 다 보이게</span></div>
+    <div class="panel"><h3>화면 장면</h3><div class="row" id="scenes"></div>
       <div class="row" style="margin-top:8px" id="togs"></div><div class="row" id="studioBtns"></div>
       <input id="ticker" placeholder="하단 자막 (입력 후 '하단 자막' 켜기)" style="width:100%;margin-top:8px"></div>
     <div class="panel"><h3>중계 기록 (최근 순)</h3><div class="plog" id="plog"></div></div>
   </section>
   <section>
     <div class="panel" id="sit"></div>
-    <div class="grid g3 pitch">${B('ball','볼','t1 k-ball','B')}${B('strike','스트라이크','t1 k-str','S')}${B('foul','파울','t1','F')}</div>
-    <div class="resg">
-      <div class="panel"><h4 style="color:#93C5FD">안타</h4><div class="grid g2">${B('pa:1B','1루타','t2 k-hit','1')}${B('pa:2B','2루타','t2 k-hit','2')}${B('pa:3B','3루타','t2 k-hit','3')}${B('pa:HR','홈런','t2 k-hit','4')}</div></div>
-      <div class="panel"><h4 style="color:#5EEAD4">출루</h4><div class="grid g2">${B('pa:BB','볼넷','t2 k-onb','W')}${B('pa:HBP','사구','t2 k-onb','H')}${B('pa:E','실책출루','t2 k-onb','E')}${B('pa:FC','야수선택','t2 k-onb','V')}</div></div>
-      <div class="panel og"><h4 style="color:#FCA5A5">아웃 <span class="hint" style="font-weight:600">주자는 자동 진루 → 다르면 아래 주자판에서 수정</span></h4><div class="grid g4">
-        ${B('pa:K','삼진','t2 k-out','K')}${B('pa:GO','땅볼','t2 k-out','G')}${B('pa:FO','뜬공','t2 k-out','A')}${B('pa:LO','직선타','t2 k-out','J')}
-        ${B('pa:SF','희생플라이','t2 k-out2','Y')}${B('pa:SH','희생번트','t2 k-out2','U')}${B('pa:DP','병살타','t2 k-out2','D')}${B('rout','주자 아웃','t2 k-out2','X')}</div></div>
+    <div class="pitch" id="pitchRow"></div>
+    <div class="kpad">
+      <div class="gl" style="color:#93C5FD">안타</div>${B('pa:1B','1루타','k-hit','1')}${B('pa:2B','2루타','k-hit','2')}${B('pa:3B','3루타','k-hit','3')}${B('pa:HR','홈런','k-hit','4')}
+      <div class="gl" style="color:#5EEAD4">출루</div>${B('pa:BB','볼넷','k-onb','W')}${B('pa:HBP','사구','k-onb','H')}${B('pa:E','실책출루','k-onb','E')}${B('pa:FC','야수선택','k-onb','V')}
+      <div class="gl ogl" id="outGl">아웃</div>${B('pa:K','삼진','k-out','K')}${B('pa:GO','땅볼','k-out','G')}${B('pa:FO','뜬공','k-out','A')}${B('pa:LO','직선타','k-out','J')}
+      <div class="gl" style="color:#FCA5A5">특수</div>${B('pa:SF','희생플라이','k-out2','Y')}${B('pa:SH','희생번트','k-out2','U')}${B('pa:DP','병살타','k-out2','D')}${B('rout','주자 아웃','k-out2','X')}
     </div>
-    <div class="bot">
-      <div class="panel"><h3>주자 <span class="sp"></span>${B('advall','모두 한 베이스 진루','sm k-run','M')}</h3><div class="runners" id="runners"></div></div>
-      <div class="panel util">
-        <div class="grid g2">${B('runp','득점 +1','t3 k-run','R')}${B('sub:ph','🔁 교체','t3','T')}${B('change','공수 교대','t3','C')}${B('runm','득점 −1','t3')}</div>
-        <details><summary>수동 조정 (카운트·이닝·안타·실책·투구수)</summary><div class="adj" id="manual" style="margin-top:8px"></div>
-        <p class="hint">이닝별 점수 수정: 해당 이닝·초/말로 이동 후 득점 ±1</p></details>
-        ${BH('end','🏁 경기 종료 — 1초 길게 누르기',1000,'endb')}
-      </div>
-    </div>
-    <p class="hint" style="margin:8px 2px 0">⌨️ <b>기록</b> B 볼 · S 스트 · F 파울 · 1~4 안타~홈런 · W 볼넷 · H 사구 · E 실책 · V 야수선택 · K 삼진 · G 땅볼 · A 뜬공 · J 직선타 · Y 희생플라이 · U 희생번트 · D 병살 · X 주자아웃 · M 모두 진루 · R 득점 · N/P 다음/이전 타자 · T 교체 · C 공수교대 · L 라인스코어 · Z 되돌리기<br>
-      <b>방송(스튜디오 원격)</b> ${SFK.join('·')} 장면 1~8 · Shift+1~5 카메라 — 이 창에서 눌러도 스튜디오가 바로 전환합니다</p>
+    <div class="panel" id="runPanel" style="margin-bottom:8px"><h3>주자 <span class="rp-hint" id="rpHint"></span><span class="sp"></span>${B('advall','모두 진루','sm k-run','M')}</h3><div class="runners" id="runners"></div></div>
+    <div class="grid g4" style="margin-bottom:6px">${B('runp','득점 +1','t3 k-run','R')}${B('sub:ph','🔁 교체','t3','T')}${B('change','공수 교대','t3','C')}${B('runm','득점 −1','t3')}</div>
+    <div class="row" style="align-items:flex-start;gap:8px"><details style="flex:1"><summary>수동 조정 (카운트·이닝·안타·실책·투구수)</summary><div class="adj" id="manual" style="margin-top:8px"></div>
+      <p class="hint">이닝별 점수 수정: 해당 이닝·초/말로 이동 후 득점 ±1</p></details>
+      ${BH('end','🏁 경기 종료 (1초 길게)',1000,'endb sm')}</div>
+    <p class="hint keyhint" style="margin:6px 2px 0" title="단축키 전체">⌨️ <b>투구</b> B·S·F · Shift+F 번트파울 · O 낫아웃 &nbsp;<b>주자</b> 7·8·9 = 3·2·1루 진루 · Alt+7·8·9 아웃 · M 모두 &nbsp;<b>기타</b> R 득점 · N/P 타자 · T 교체 · C 공수교대 · Z 되돌리기 · L 라인스코어
+      &nbsp;<b>방송</b> ${SFK.join('·')} 장면 · Shift+1~5 카메라 · F10 리플레이</p>
   </section>
 </div></div>
 <div class="page" id="p-lineup"></div>
@@ -2145,37 +2207,58 @@ document.addEventListener('keydown',e=>{if(tab==='cap'&&e.key==='Escape'&&!docum
 function renderLive(){
   const g=S.game,v=S.view,c=cur(g),fT=S.teams[fldT(g)],pp=curPid(g),pt=ps(pp),A=S.teams.away,H=S.teams.home;
   document.getElementById('scenes').innerHTML=[['pre','⏳ 경기 전'],['live','🔴 경기 중'],['break','🔄 공수교대']].map(([k,l])=>B('scene:'+k,l,v.scene===k?'on':'')).join('')+BH('scene:final','종료 화면 (길게)',1000,v.scene==='final'?'on':'');
-  document.getElementById('togs').innerHTML=B('tog:showBatter','타자 정보','k-gfx '+(v.showBatter?'on':''))+B('tog:showLine','라인스코어','k-gfx '+(v.showLine?'on':''),'L')+B('tog:showEv','이벤트 배너','k-gfx '+(v.showEv?'on':''))+B('tog:showTicker','하단 자막','k-gfx '+(v.showTicker?'on':''))+B('camprev','📷 미리보기 카메라',camOn?'on':'');
+  document.getElementById('togs').innerHTML=B('tog:showBatter','타자 정보','k-gfx '+(v.showBatter?'on':''))+B('tog:showLine','라인스코어','k-gfx '+(v.showLine?'on':''),'L')+B('tog:showEv','이벤트 배너','k-gfx '+(v.showEv?'on':''))+B('tog:showTicker','하단 자막','k-gfx '+(v.showTicker?'on':''));
   const SV=S.view.studio;document.getElementById('studioBtns').innerHTML=SV&&SV.scenes?`<div class="hint" style="width:100%;margin-top:6px">🎬 스튜디오 장면 (이 창에서 ${SFK[0]}~ 키로도 전환)</div>`+SV.scenes.map((x,i)=>x.fin?BH('sreq:scene:'+x.id,esc(x.name)+' (길게)',1000,SV.pgm===x.id?'pgmb':''):B('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'pgmb':'',SFK[i]||'')).join('')+(SV.rep?B('sreq:replay:go',SV.rep===2?'⏹ 리플레이 중지':'⏪ 리플레이','k-rep'+(SV.rep===2?' on':''),'F10'):''):'';
   const d=(n,m,cl)=>Array.from({length:m},(_,i)=>`<i class="d ${i<n?cl:''}"></i>`).join('');
   document.getElementById('sit').innerHTML=`<div class="sit">
       <div class="inn2">${halfTxt(g)}</div>
       <div class="score"><i style="--c:${esc(A.color)}"></i>${esc(A.short)} ${tot(g.line.away)} : ${tot(g.line.home)} ${esc(H.short)}<i style="--c:${esc(H.color)};margin:0 0 0 6px"></i></div>
-      <div class="cnt2"><span>B${d(g.balls,3,'b')}</span><span>S${d(g.strikes,2,'s')}</span><span>O${d(g.outs,2,'o')}</span></div>
-      ${g.ended?'<b style="color:#f85149">경기 종료됨</b>':!g.started?'<b style="color:#f0883e">경기 시작 전 (첫 투구 시 자동 시작)</b>':''}
+      <div class="cnt2"><span>B${d(g.balls,3,'b')}</span><span>S${d(g.strikes,2,'s')}</span><span>O${d(Math.min(2,g.outs),2,'o')}</span></div>
+      ${g.chg?'<span class="chgbar">3 OUT · 곧 공수교대 (Z 취소)</span>':g.ended?'<b style="color:#f85149">경기 종료됨</b>':!g.started?'<b style="color:#f0883e">경기 시작 전 (첫 투구 시 자동 시작)</b>':''}
     </div>
     <div class="who"><div>
       <div class="bn">🏏 ${c.i+1}번 ${esc(pn(c.pid))}<small>${esc(c.T.short)} · ${PK[c.slot.pos]||c.slot.pos}</small></div>
       <div class="bl">${esc(todayLine(c.pid))}</div>
       <div class="pl">⚾ 투수 ${esc(pn(pp))} (${esc(fT.short)}) · 투구수 <b style="color:#e6edf3">${pt.np}</b> · ${ip(pt.outs)}이닝 · 피안타 ${pt.h} · 볼넷 ${pt.bb} · 삼진 ${pt.so} · 실점 ${pt.r}</div>
     </div><div class="row" style="flex-direction:column;align-items:stretch">${B('prev','◀ 이전','sm','P')}${B('next','다음 ▶','sm','N')}</div></div>`;
+  const pd=(n,m)=>`<span class="pdots">${Array.from({length:m},(_,i)=>`<i class="${i<n?'f':''}"></i>`).join('')}</span>`;
+  document.getElementById('pitchRow').innerHTML=B('ball','볼 '+pd(g.balls,3),'t1 k-ball','B')+B('strike','스트라이크 '+pd(g.strikes,2),'t1 k-str','S')+B('foul','파울','t1','F')
+    +`<div class="sub2">${B('bfoul','번트파울','','⇧F')}${B('dk3','낫아웃 출루','','O')}</div>`;
+  document.getElementById('outGl').innerHTML=`아웃<br>${pd(Math.min(3,g.outs),3)}`;
   const b=g.bases,bt=S.teams[batT(g)];
-  const rrow=i=>{const pid=b[i];return `<div class="rrow"><span class="lb">${i+1}루</span>${pid?`<span class="nm2">${esc(pn(pid))}</span><span class="row" style="gap:3px">${B(`run:adv:${i}`,'진루','sm')}${B(`run:sb:${i}`,'도루','sm')}${B(`run:home:${i}`,'홈인','sm g')}${B(`run:out:${i}`,'아웃','sm r')}${B(`run:del:${i}`,'✕','sm')}</span>`
+  const rrow=i=>{const pid=b[i];return `<div class="rrow"><span class="lb">${i+1}루 <kbd>${9-i}</kbd></span>${pid?`<span class="nm2">${esc(pn(pid))}</span><span class="row" style="gap:3px">${B(`run:adv:${i}`,i===2?'홈인':'진루','sm')}${B(`run:sb:${i}`,'도루','sm')}${B(`run:home:${i}`,'홈인','sm g')}${B(`run:out:${i}`,'아웃','sm r')}${B(`run:del:${i}`,'✕','sm')}</span>`
     :`<select data-place="${i}"><option value="">— 비어 있음 (주자 놓기) —</option>${bt.lineup.map((s,k)=>`<option value="${s.pid}">${k+1}번 ${esc(pn(s.pid))}</option>`).join('')}</select><span></span>`}</div>`};
   document.getElementById('runners').innerHTML=`<div>${diamond(b)}</div><div>${rrow(2)}${rrow(1)}${rrow(0)}</div>`;
+  // 안타 직후 8초: 추가 진루 안내 (1루타 때 2루 주자 홈인 등)
+  const lp=S.plays[S.plays.length-1],hot=lp&&lp.ts&&Date.now()-lp.ts<8000&&/ — [123]루타/.test(lp.text)&&b.some(Boolean);
+  document.getElementById('runPanel').classList.toggle('rp-hot',!!hot);
+  document.getElementById('rpHint').textContent=hot?'추가 진루? '+[2,1,0].filter(i=>b[i]).map(i=>`${9-i} = ${i+1}루 주자 ${i===2?'홈인':'진루'}`).join(' · '):'';
+  clearTimeout(renderLive._t);if(hot)renderLive._t=setTimeout(renderLive,8000-(Date.now()-lp.ts)+50);
   document.getElementById('manual').innerHTML=ADJ('balls','볼',g.balls)+ADJ('strikes','스트라이크',g.strikes)+ADJ('outs','아웃',g.outs)+ADJ('inning','이닝',g.inning)+
     `<div class="it"><span>초/말</span>${B('adj:half:0',g.half==='top'?'초 ▲':'말 ▼','sm')}</div>`+ADJ('hits',esc(bt.short)+' 안타',g.hits[batT(g)])+ADJ('errors',esc(fT.short)+' 실책',g.errors[fldT(g)])+ADJ('np','투구수',pt.np);
   document.getElementById('plog').innerHTML=S.plays.slice(-40).reverse().map(p=>`<div><b>${p.inn}회${p.half==='top'?'초':'말'}</b>${esc(p.text)}</div>`).join('')||'<div class="hint">첫 투구를 기록하면 여기에 쌓입니다.</div>';
 }
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.place!==undefined&&el.value){snap();S.game.bases[+el.dataset.place]=el.value;commit()}});
 
-/* ---------- camera preview in control ---------- */
+/* ---------- 경기 화면 카메라 (기록 창 왼쪽) ----------
+   장치 이름(devLabel)으로 기억했다가 다시 찾음. 스튜디오와 같은 카메라를 함께 열 수 있는지는 노트북에서 확인 필요 */
 let camOn=false,camStream=null;
-async function camPreview(){const sg=document.getElementById('stage');
-  if(camOn){camStream&&camStream.getTracks().forEach(t=>t.stop());sg.querySelector('video')?.remove();camOn=false;return renderLive()}
-  try{camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false});
-    const v=document.createElement('video');v.autoplay=v.muted=v.playsInline=true;v.srcObject=camStream;sg.prepend(v);camOn=true}
-  catch(e){toast('카메라를 열 수 없습니다 (OBS 등에서 사용 중일 수 있음)')}renderLive()}
+async function ctlCamList(){const sel=document.getElementById('ctlCam');if(!sel||!navigator.mediaDevices)return;
+  const want=localStorage.getItem('bbcast-ctlcam')||'';let ds=[];try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){}
+  sel.innerHTML='<option value="">끄기 (그래픽만)</option>'+ds.map((d,i)=>`<option value="${esc(d.deviceId)}" data-l="${esc(d.label)}">${esc(d.label||'카메라 '+(i+1))}</option>`).join('')+(ds.some(d=>d.label)?'':'<option value="?">카메라 목록 불러오기…</option>');
+  const m=camOn&&camStream?ds.find(d=>d.label===camStream.getVideoTracks()[0].label):null;sel.value=m?m.deviceId:'';return {ds,want}}
+async function camPreview(devId){const sg=document.getElementById('stage');
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}sg.querySelector('video')?.remove();camOn=false;
+  if(devId===undefined){devId=localStorage.getItem('bbcast-ctlcam')?'auto':''} // 단축 동작(camprev): 켜져 있으면 끄기
+  if(devId===''){localStorage.removeItem('bbcast-ctlcam');ctlCamList();return renderLive()}
+  try{const L=await ctlCamList(),lab=localStorage.getItem('bbcast-ctlcam'),hit=L&&L.ds.find(d=>d.label&&d.label===lab);
+    const id=devId==='auto'||devId==='?'?(hit?hit.deviceId:''):devId;
+    camStream=await navigator.mediaDevices.getUserMedia({video:{...(id?{deviceId:{exact:id}}:{}),width:{ideal:1280},height:{ideal:720}},audio:false});
+    const v=document.createElement('video');v.autoplay=v.muted=v.playsInline=true;v.srcObject=camStream;sg.prepend(v);camOn=true;
+    localStorage.setItem('bbcast-ctlcam',camStream.getVideoTracks()[0].label||'auto');await ctlCamList()}
+  catch(e){toast('카메라를 열 수 없습니다 (다른 프로그램이 쓰는 중일 수 있음)');ctlCamList()}renderLive()}
+document.getElementById('ctlCam').addEventListener('change',e=>camPreview(e.target.value));
+ctlCamList().then(L=>{if(L&&L.want&&L.ds.some(d=>d.label))camPreview('auto')});
 
 /* ---------- substitution dialog ---------- */
 function openSub(type){
@@ -2377,17 +2460,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   doAct(a)});
 
 /* ---------- keyboard ---------- */
-const KEYS={b:'ball',s:'strike',f:'foul',w:'pa:BB',h:'pa:HBP',e:'pa:E',v:'pa:FC',k:'pa:K',g:'pa:GO',a:'pa:FO',j:'pa:LO',y:'pa:SF',u:'pa:SH',d:'pa:DP',x:'rout',m:'advall',r:'runp',n:'next',p:'prev',c:'change',l:'tog:showLine',z:'undo',t:'sub:ph'};
+const KEYS={b:'ball',s:'strike',f:'foul',o:'dk3',w:'pa:BB',h:'pa:HBP',e:'pa:E',v:'pa:FC',k:'pa:K',g:'pa:GO',a:'pa:FO',j:'pa:LO',y:'pa:SF',u:'pa:SH',d:'pa:DP',x:'rout',m:'advall',r:'runp',n:'next',p:'prev',c:'change',l:'tog:showLine',z:'undo',t:'sub:ph'};
 document.addEventListener('keydown',e=>{
   // 1인 운영: 기록 창에서도 스튜디오 장면(F키)·카메라(Shift+숫자)를 원격 전환 — 입력칸에 있어도 F키는 브라우저 기능(도움말·찾기 등) 대신 장면 전환
   if(e.key==='F10'){e.preventDefault();const SV=S.view.studio;if(SV&&SV.rep)doAct('sreq:replay:go');else toast('스튜디오의 리플레이 녹화가 꺼져 있습니다');return}
   const fi=SFK.indexOf(e.key);if(fi>=0&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();const sc=((S.view.studio||{}).scenes||[])[fi];
     if(sc&&sc.fin)return toast('경기 종료 장면은 스튜디오에서 버튼을 1초 길게 누르세요');
     if(sc){doAct('sreq:scene:'+sc.id);toast('🎬 스튜디오 → '+sc.name)}else toast('스튜디오 창이 열려 있지 않거나 장면이 없습니다');return}
-  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||document.getElementById('subDlg').open||tab!=='live')return;
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||document.getElementById('subDlg').open||tab!=='live')return;
+  // 주자: 7·8·9 = 3·2·1루 주자 (홈에서 본 순서), Alt = 그 주자 아웃
+  const rk=e.code.match(/^Digit([789])$/);if(rk){e.preventDefault();return doAct(`run:${e.altKey?'out':'adv'}:${9-rk[1]}`)}
+  if(e.altKey)return;
   const sc5=e.shiftKey&&e.code.match(/^Digit([1-5])$/);if(sc5){e.preventDefault();const id='c'+sc5[1],cm=((S.view.studio||{}).cams||[]).find(c=>c.id===id);
     if(cm){doAct('sreq:cam:'+id);toast('🎥 스튜디오 → '+cm.name)}else toast('CAM '+sc5[1]+'은(는) 연결되어 있지 않습니다');return}
-  if(e.shiftKey)return;
+  if(e.shiftKey){if(e.code==='KeyF'){e.preventDefault();doAct('bfoul')}return}
   const m=e.code.match(/^Digit([1-4])$/);if(m){e.preventDefault();return doAct('pa:'+['1B','2B','3B','HR'][m[1]-1])}
   const a=KEYS[e.key.toLowerCase()];if(a){e.preventDefault();doAct(a)}});
 

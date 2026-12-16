@@ -32,7 +32,7 @@
    - 오프라인 중 입력은 `NET.pending` → 재연결 시 로컬 상태를 우선 전송.
 3. **상태 모델** `defaults()` → `S = {gameId, settings, teams{away,home}, view, game, stats, pstats, plays, subs}`
    - `teams.X = {name, short, color, roster[{id,no,name}], lineup[{pid,pos,hist[{pid,pos}]}], pitcher, pitchers[]}`
-   - `game = {started, ended, inning, half, balls, strikes, outs, bases[pid|null ×3], line{away[],home[]}, hits, errors, bi}`
+   - `game = {started, ended, inning, half, balls, strikes, outs, chg, chgBy, bases[pid|null ×3], line{away[],home[]}, hits, errors, bi}` — `chg`=3아웃 공수교대 대기 시각(3초 뒤 `flushChg()`, 대기를 건 창 `chgBy`=`CID`가 실행, 없으면 6초 뒤 다른 기록 창)
    - `stats[pid]`(타자), `pstats[pid]`(투수), `plays[]`(문자중계), `subs[]`(교체)
    - `view = {scene(pre|live|break|final), showBatter, showLine, showTicker, showEv, ticker, ev{text,sub,ts}, studio{…}, sreq{t,id,ts}}`
    - localStorage 키: `bbcast-v2`(경기), `bbcast-archive-v2`(보관함), `bbcast-studio2`(스튜디오 설정), `bbcast-room`·`bbcast-pin-<방>`
@@ -47,6 +47,7 @@
 ## 반드시 지킬 규칙
 - **예능 자막은 렌더러가 1개다.** `drawCaption()`(700×160 로컬 좌표, 화면 2배)을 오버레이(`#capb` 캔버스)와 스튜디오 `makeCanvasGfx()`의 `caption()`이 함께 쓴다. 스타일 5종 `CAP_STYLES`(navy3d·blueBrush·fireTwoTone·redStamp3d·vintageRed), 항목 `{id,cat,style,subTag,part1,part2}`는 `S.captions`, 송출 상태는 `S.view.cap={on,item,ts,dur,pos}`. 등장 효과는 CSS `@keyframes cap*`와 `CAP_KF`가 짝이다. `CAP_*` 상수는 `defaults()`보다 위에 둔다(TDZ).
 - **그래픽은 렌더러가 2개다.** 스코어보드·타자바·라인스코어·배너 등을 바꾸면 `ovHTML()`(HTML)와 `makeCanvasGfx()`(캔버스)를 **둘 다** 같은 모양으로 고친다. → `/broadcast-graphics` 스킬 참고
+- **3아웃은 바로 넘기지 않는다**: `addOuts()`는 `g.chg`를 걸고, 공수교대는 `flushChg()`에서만. 대기 중 다른 입력은 `doAct()`가 먼저 교대시킨다. 경기 종료·수동 조정은 대기를 취소한다.
 - **결과 종류를 추가·변경**하면 `RES`, `doPA`, 데스크톱 버튼, 단축키 `KEYS`, 휴대폰 `R2`, 스튜디오 자동연출 정규식(`onState`의 타구 판정), 기록지/CSV를 함께 고친다. → `/scoring-rules` 스킬 참고
 - 모드 분기(`if(MODE==='studio'){…return}`, `#m`) **안에서 쓰는 함수가 그 아래 `const`/`let`을 참조하면 TDZ 오류**가 난다. 공용 상수는 분기보다 위에 둔다(예: `SUBT`).
 - **상태 변경은 반드시 `commit()`을 거친다.** `commit()`이 리비전 `S.rev`를 올리고, `applyIncoming()`·오버레이는 `rev`가 더 낮은(오래된) 상태를 무시한다. 같은 브라우저의 컨트롤·스튜디오가 경기방과 BroadcastChannel 두 경로로 같은 상태를 받기 때문에 이 순서 보장이 없으면 장면이 되돌아가는 버그가 생긴다(2026-12-01 수정).
@@ -55,7 +56,7 @@
 - 송출 규격(유튜브 권장): H.264 · **CBR** · **키프레임 2초** · AAC 48kHz 스테레오. `송출도우미/server.js`의 `buildArgs()`에서만 바꾼다.
 - 스튜디오 프레임은 **워커 타이머**로 돌린다(창이 가려져도 송출 유지). `requestAnimationFrame`으로 바꾸지 않는다.
 - 비밀값(유튜브 스트림 키, PIN, 설정.json, **사이트 암호**)은 **절대 커밋하지 않는다**.
-- **조작 화면 규칙**(→ `docs/설계서.md`): 색은 `:root`의 `--c-*` 토큰과 `k-*` 클래스로만 칠한다(색 하나 = 뜻 하나). 위험한 동작(경기 종료·종료 장면·FTB·방송 종료)은 `BH()`/`MH()`(`data-hold`) 길게 누르기 버튼으로 만들고 단축키를 주지 않는다. 장면 단축키는 `SFK`(F1~F4·F6~F9, F5·F11·F12 제외)를 기록 창(원격 `sreq`)과 스튜디오가 함께 쓴다. `SFK`·`BH`는 모드 분기보다 위에 있다(TDZ). 기록 창: Shift+1~5 = 스튜디오 카메라, F10 = 리플레이. 스튜디오: 1~5 카메라, Space 전환, Enter 즉시 컷, B/F10 리플레이, Ctrl+1~6 자막.
+- **조작 화면 규칙**(→ `docs/설계서.md`): 색은 `:root`의 `--c-*` 토큰과 `k-*` 클래스로만 칠한다(색 하나 = 뜻 하나). 위험한 동작(경기 종료·종료 장면·FTB·방송 종료)은 `BH()`/`MH()`(`data-hold`) 길게 누르기 버튼으로 만들고 단축키를 주지 않는다. 장면 단축키는 `SFK`(F1~F4·F6~F9, F5·F11·F12 제외)를 기록 창(원격 `sreq`)과 스튜디오가 함께 쓴다. `SFK`·`BH`는 모드 분기보다 위에 있다(TDZ). 기록 창: Shift+1~5 = 스튜디오 카메라, F10 = 리플레이, 7·8·9 = 3·2·1루 주자 진루(Alt = 아웃), O = 낫아웃(`dk3`, 직전 3번째 스트라이크를 되돌린 뒤 `KN`), Shift+F = 번트파울(`bfoul`). 스튜디오: 1~5 카메라, Space 전환, Enter 즉시 컷, B/F10 리플레이, Ctrl+1~6 자막.
 - **리플레이**(스튜디오 전용, 상태 `S`에 저장하지 않음): `frame()`에서 그래픽 전 화면을 `rcv`(1280×720)에 복사 → `RING`(2초마다 새 `MediaRecorder`, 최근 20조각) → `replayGo()`가 `MARKS`(스튜디오가 새 `plays`를 받은 시각) 기준 조각을 `playReplay()`로 재생. 조각 교체는 `frame()`의 `ringTick()`(워커 타이머). 원격은 `sreq {t:'replay'}`, 상태 표시는 `S.view.studio.rep`(0 꺼짐·1 녹화·2 재생). REPLAY 배지는 스튜디오 캔버스 전용(`repBadge`)이라 `ovHTML()`에는 넣지 않는다.
 - **휴대폰 무선 카메라**: `#cam` 모드(휴대폰) → `netConnect('cam')` → `{t:'sig'}` 메시지로 offer/answer/tally/bye를 경기방 DO가 중계(`relay`) → 스튜디오 `onPhoneSig`가 `PHONES[slot]` 생성, 카메라 슬롯 `dev:'phone'`. 영상은 WebRTC P2P(STUN만, TURN 없음 → 같은 와이파이 전제). cam 역할은 `set` 불가.
 - **사이트 암호**는 Cloudflare 비밀값 `SITE_PASSWORD`로만 설정한다(코드·wrangler.jsonc·문서에 실제 값 금지). Worker(`site/src/worker.js`)가 쿠키 `bb_auth`(=HMAC 열쇠)로 모든 요청을 잠그고, `?key=열쇠` 링크(휴대폰 QR·OBS 주소)는 쿠키를 심은 뒤 주소에서 지운다. 로컬 `wrangler dev`에는 `--var SITE_PASSWORD:…`(테스트는 `test-pass-1234`).
