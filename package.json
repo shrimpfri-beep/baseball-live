@@ -1,6 +1,6 @@
 {
   "name": "baseball-live-dev",
-  "version": "5.7.0",
+  "version": "5.8.0",
   "private": true,
   "type": "module",
   "description": "야구 라이브 중계 시스템 — 개발·테스트 도구 (Claude Code 작업용)",
