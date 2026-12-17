@@ -298,6 +298,10 @@ dialog{background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:1
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{margin:0 0 12px;font-size:18px}
 dialog .grid{gap:10px}
+.kbdbar{position:fixed;bottom:0;left:0;z-index:50;padding:4px 14px;border-radius:0 10px 0 0;font-size:12px;font-weight:800;background:#374151;color:#E5E7EB;cursor:pointer;box-shadow:0 2px 8px #0008}
+.kbdbar.on{background:#14532D;color:#BBF7D0}.kbdbar.hide{display:none}
+.keytbl{border-collapse:collapse;width:100%;font-size:13px}.keytbl td{padding:4px 6px;border-bottom:1px solid #263042}.keytbl td:first-child{white-space:nowrap;width:1%}
+#keyDlg{max-width:920px;width:92vw}.capt kbd.slotk{font-size:11px;padding:0 5px;margin-right:2px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1f6feb;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:99}
 .toast.show{opacity:1}
 .url{display:flex;gap:6px;align-items:center;margin:4px 0}
@@ -693,6 +697,10 @@ function capStatus(){const c=S.view.cap;if(!c||!c.on||!c.item)return{on:false,tx
   const left=c.dur>0?Math.max(0,Math.ceil(c.dur-(Date.now()-c.ts)/1000)):null;
   return{on:left!==0,id:c.item.id,txt:`🔴 송출 중 · ${capText(c.item).full}`+(left===null?' · 내릴 때까지 계속':` · ${left}초 뒤 자동으로 내려감`)}}
 
+// 자막 슬롯 1~9: 항목의 hk(1~9). 아무 항목에도 hk가 없으면 목록 앞 9개를 1~9로 씀(예전 저장값 호환)
+function capSlots(L){L=L||S.captions||[];const r=Array(9).fill(null);
+  if(L.some(x=>+x.hk>=1&&+x.hk<=9))L.forEach(x=>{const n=+x.hk;if(n>=1&&n<=9&&!r[n-1])r[n-1]=x});else L.slice(0,9).forEach((x,i)=>r[i]=x);return r}
+function capSlotNo(x,sl){sl=sl||capSlots();const i=sl.indexOf(x);return i>=0?i+1:0}
 /* ---------- 자막 패널 (스튜디오·기록 컨트롤 공용) ---------- */
 function makeCapPanel(mount){
   const P={cat:'ALL',q:'',sel:null,draft:null,dirty:false,pref:capPref(),sig:'',arm:''};
@@ -715,6 +723,7 @@ function makeCapPanel(mount){
           <label>앞부분 (흰색·메인)<input data-c="f:part1" maxlength="20" placeholder="예: 분위기 그대로"></label>
           <label>강조 뒷부분 (파랑·빨강)<input data-c="f:part2" maxlength="20" placeholder="예: 역전까지 (선택)"></label></div>
         <div class="row"><label style="flex-direction:row;align-items:center;gap:6px">분류 <select data-c="f:cat">${opt(Object.fromEntries(CAP_CATS.slice(1)))}</select></label>
+          <label style="flex-direction:row;align-items:center;gap:6px" title="자막 창에서 숫자 키로 바로 송출">슬롯 <select data-c="f:hk"><option value="">없음</option>${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}">${n}번 키</option>`).join('')}</select></label>
           <span class="sp"></span><button class="btn sm b" data-c="save">💾 저장</button><button class="btn sm" data-c="dup">⧉ 복제</button><button class="btn sm" data-c="del">🗑 삭제</button>
           <button class="btn sm" data-c="reset">↺ 기본 24종 복원</button></div>
         <p class="hint" data-c="msg">고친 내용은 💾 저장을 눌러야 프리셋에 남습니다. 저장 안 해도 ▶ 송출은 지금 고친 대로 나갑니다. ③ 스타일은 「강조 뒷부분」이 빨강, ②는 파랑으로 나옵니다.</p>
@@ -724,25 +733,28 @@ function makeCapPanel(mount){
   const msg=t=>{q('msg').textContent=t};
   function select(id){const it=list().find(x=>x.id===id)||list()[0];P.sel=it?it.id:null;P.draft=it?{...it}:null;P.dirty=false;P.arm='';fill();grid()}
   function fill(){const d=P.draft;q('form').style.opacity=d?1:.4;if(!d)return;
-    ['subTag','part1','part2','cat'].forEach(k=>{const el=q('f:'+k);if(el)el.value=d[k]||''});
+    ['subTag','part1','part2','cat'].forEach(k=>{const el=q('f:'+k);if(el)el.value=d[k]||''});if(!('hk' in d)){const n=capSlotNo(list().find(x=>x.id===d.id));d.hk=n||'';}q('f:hk').value=String(d.hk||'');
     mount.querySelectorAll('[data-c="st"]').forEach(b=>b.classList.toggle('on',b.dataset.k===capStyleOf(d)));q('save').classList.toggle('y',P.dirty);preview()}
   function preview(){const cv=q('pv'),x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);
     const g=x.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'#1E293B');g.addColorStop(.6,'#0F172A');g.addColorStop(1,'#090D16');x.fillStyle=g;x.fillRect(0,0,cv.width,cv.height);
     if(P.draft){x.scale(2,2);drawCaption(x,P.draft)}}
-  function grid(){const st=capStatus(),k=P.q.trim().toLowerCase();
+  function grid(){const st=capStatus(),k=P.q.trim().toLowerCase(),sl=capSlots(list());
     q('cats').innerHTML=CAP_CATS.map(([c,l])=>{const n=c==='ALL'?list().length:list().filter(x=>x.cat===c).length;
       return n||c==='ALL'?`<button class="btn sm${P.cat===c?' on':''}" data-c="cat" data-k="${c}">${l} <small>${n}</small></button>`:''}).join('');
     const rows=list().filter(x=>(P.cat==='ALL'||x.cat===P.cat)&&(!k||`${x.subTag} ${x.part1} ${x.part2} ${x.id}`.toLowerCase().includes(k)));
     q('grid').innerHTML=rows.map(x=>{const S2=CAP_STYLES[capStyleOf(x)],t=capText(x);
       return `<div class="capcard${x.id===P.sel?' on':''}${st.on&&st.id===x.id?' live':''}" data-c="pick" data-id="${esc(x.id)}" style="--a:${S2.dot}" title="${esc(S2.n)}">
-        <div class="capt"><b>${esc(t.sub||S2.n)}</b><span>${esc(t.p1)}${t.p2?` <em>${esc(t.p2)}</em>`:''}</span></div>
+        <div class="capt"><b>${(n=>n?`<kbd class="slotk">${n}</kbd> `:'')(capSlotNo(x,sl))}${esc(t.sub||S2.n)}</b><span>${esc(t.p1)}${t.p2?` <em>${esc(t.p2)}</em>`:''}</span></div>
         <button class="btn sm g" data-c="go" data-id="${esc(x.id)}" title="바로 송출">▶</button></div>`}).join('')||'<p class="hint">찾는 자막이 없습니다.</p>'}
   function status(){const st=capStatus(),el=q('stat');el.textContent=st.txt;el.classList.toggle('live',st.on);
     const key=st.on+':'+(st.id||'');if(key!==P.liveKey){P.liveKey=key;mount.querySelectorAll('.capcard').forEach(c=>c.classList.toggle('live',st.on&&c.dataset.id===st.id))}}
   const hasText=d=>d&&(String(d.part1||'').trim()||String(d.part2||'').trim());
   function save(){const d=P.draft;if(!d)return;if(!hasText(d))return msg('앞부분이나 뒷부분 문구를 입력하세요.');
-    const arr=list().slice(),i=arr.findIndex(x=>x.id===d.id);if(i>=0)arr[i]={...d};else arr.push({...d});S.captions=arr;P.dirty=false;commit(true);P.sig='';fill();grid();msg('💾 저장했습니다. 휴대폰·다른 화면에도 반영됩니다.')}
-  function add(base,after){const it={...base,id:'MY-'+uid().slice(0,5).toUpperCase()};const arr=list().slice(),i=arr.findIndex(x=>x.id===after);
+    let arr=list().map(x=>({...x}));const sl0=capSlots(arr);
+    if(!arr.some(x=>+x.hk>=1))sl0.forEach((x,j)=>{if(x)x.hk=j+1}); // 처음 슬롯을 바꾸면 지금 보이는 1~9 배치를 먼저 고정
+    const hk=+d.hk||0;const it={...d};if(hk){it.hk=hk;arr.forEach(x=>{if(x.id!==d.id&&+x.hk===hk)delete x.hk})}else delete it.hk;
+    const i=arr.findIndex(x=>x.id===d.id);if(i>=0)arr[i]=it;else arr.push(it);S.captions=arr;P.dirty=false;commit(true);P.sig='';fill();grid();msg('💾 저장했습니다. 휴대폰·다른 화면에도 반영됩니다.')}
+  function add(base,after){const it={...base,id:'MY-'+uid().slice(0,5).toUpperCase()};delete it.hk;const arr=list().slice(),i=arr.findIndex(x=>x.id===after);
     arr.splice(i>=0?i+1:arr.length,0,it);S.captions=arr;commit(true);P.sig='';select(it.id);return it}
   function send(it){if(!hasText(it))return msg('앞부분이나 뒷부분 문구를 입력하세요.');capShow(it,P.pref.dur,P.pref.pos);status()}
   mount.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
@@ -1100,6 +1112,7 @@ function doAct(a){
   if(k==='undo'){if(!undo.length)return toast('되돌릴 기록 없음');S=JSON.parse(undo.pop());toast('되돌림');return commit()}
   if(k==='open'){const u=location.href.split('#')[0]+'#'+x+(NET.room?'?room='+NET.room:'');const w=x==='studio'?window.open(u,'bbstudio'):window.open(u,'bb'+x,'width=1280,height=760');if(w&&x!=='studio')popups.push(w);return}
   if(k==='room')return openRoom();
+  if(k==='capdeck')return typeof openCapDeck==='function'&&openCapDeck();
   if(k==='sreq'){S.view.sreq={t:x,id:y,ts:Date.now()};commit();return}
   if(k==='sub')return openSub(x);
   if(k==='camprev')return camPreview();
@@ -1372,7 +1385,7 @@ if(MODE==='studio'){
         <div class="amb"><span style="font-size:12px;color:#8b949e">레벨</span><div class="meter"><i id="meter"></i></div></div><div class="amw" id="amw"></div></div>
       <div class="panel"><h3>중계 그래픽 <span class="hint" style="font-weight:600">보라 = 방송에 나감</span></h3><div class="grid g2" id="gfxScenes"></div><div class="row" id="togs" style="margin-top:8px"></div>
         <input id="ticker" placeholder="하단 자막 내용 (입력 후 '하단 자막' 켜기)" style="width:100%;margin-top:8px"></div>
-      <div class="panel"><h3>자막 바로 보내기 <span class="hint" style="font-weight:600">Ctrl+1~6 · Esc 내리기</span></h3><div class="qcap" id="qcap"></div></div>
+      <div class="panel"><h3>자막 슬롯 <span class="hint" style="font-weight:600">클릭 = 송출 · 숫자 키 송출은 자막 창(기록 창에서 \` 키)에서</span></h3><div class="qcap" id="qcap"></div></div>
     </section>
   </div>
   <div class="studio prep" id="stPrep" hidden>
@@ -1703,13 +1716,11 @@ if(MODE==='studio'){
     $('togs').innerHTML=B('tog:showBatter','타자 정보','k-gfx '+(v.showBatter?'on':''))+B('tog:showLine','라인스코어','k-gfx '+(v.showLine?'on':''))+B('tog:showEv','이벤트 배너','k-gfx '+(v.showEv?'on':''))+B('tog:showTicker','하단 자막','k-gfx '+(v.showTicker?'on':''));
     renderQcap();
     if(document.activeElement!==$('ticker'))$('ticker').value=v.ticker}
-  // 자막 바로 보내기: 최근에 보낸 자막 6개(없으면 목록 앞 6개)
-  let qRecent=(()=>{try{return JSON.parse(localStorage.getItem('bbcast-capquick')||'[]')}catch(e){return[]}})(),qLastTs=0;
-  function qList(){const L=S.captions||[],r=qRecent.map(id=>L.find(x=>x.id===id)).filter(Boolean);for(const x of L){if(r.length>=6)break;if(!r.includes(x))r.push(x)}return r.slice(0,6)}
-  function renderQcap(){const c=S.view.cap;if(c&&c.on&&c.item&&c.ts!==qLastTs){qLastTs=c.ts;qRecent=[c.item.id,...qRecent.filter(i=>i!==c.item.id)].slice(0,6);try{localStorage.setItem('bbcast-capquick',JSON.stringify(qRecent))}catch(e){}}
-    const liveId=c&&c.on&&c.item?c.item.id:'';
-    $('qcap').innerHTML=qList().map((x,i)=>`<button class="btn ${x.id===liveId?'live':''}" data-qcap="${esc(x.id)}"><kbd>^${i+1}</kbd> ${esc(capText(x).full)}</button>`).join('')+`<button class="btn" data-qhide="1">⏹ 자막 내리기 <kbd>Esc</kbd></button>`}
-  function qSend(i){const x=qList()[i];if(!x)return;const pf=capPref();capShow(x,pf.dur,pf.pos);toast('💬 '+capText(x).full)}
+  // 자막 슬롯 1~9(클릭 송출). 키보드 송출은 자막 창 전용 — 스튜디오 키(1~5 카메라 등)와 겹치지 않게
+  function qList(){return capSlots()}
+  function renderQcap(){const c=S.view.cap,liveId=c&&c.on&&c.item?c.item.id:'';
+    $('qcap').innerHTML=qList().map((x,i)=>x?`<button class="btn ${x.id===liveId?'live':''}" data-qcap="${esc(x.id)}"><kbd>${i+1}</kbd> ${esc(capText(x).full)}</button>`:'').join('')+`<button class="btn" data-qhide="1">⏹ 자막 내리기 <kbd>Esc</kbd></button>`}
+  function qSend(i){const x=qList()[i];if(i<0)return;if(!x)return;const pf=capPref();capShow(x,pf.dur,pf.pos);toast('💬 '+capText(x).full)}
   const camOpts=(sel,extra)=>(extra||'')+CFG.cams.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
   function renderCamCfg(){const vids=devs.filter(d=>d.kind==='videoinput');
     $('camCfg').innerHTML=CFG.cams.map((c,i)=>`<div class="camrow">
@@ -1738,7 +1749,7 @@ if(MODE==='studio'){
   /* ================= 입력 이벤트 ================= */
   document.addEventListener('click',e=>{const t=e.target;let b;
     if((b=t.closest('[data-stab]'))){const pr=b.dataset.stab==='prep';$('stAir').hidden=pr;$('stPrep').hidden=!pr;document.querySelectorAll('[data-stab]').forEach(x=>x.classList.toggle('on',x===b));return}
-    if((b=t.closest('[data-qcap]'))){const i=qList().findIndex(x=>x.id===b.dataset.qcap);return qSend(i)}
+    if((b=t.closest('[data-qcap]'))){const i=qList().findIndex(x=>x&&x.id===b.dataset.qcap);return qSend(i)}
     if(t.closest('[data-qhide]'))return capHide();
     if(t.closest('#ftbBtn'))return setFtb(!FTB.on);
     if((b=t.closest('[data-act]')))return doAct(b.dataset.act);
@@ -1786,7 +1797,7 @@ if(MODE==='studio'){
     if(e.key==='F10'){e.preventDefault();replayGo();return}
     const fi=SFK.indexOf(e.key);if(fi>=0&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();const sc=CFG.scenes[fi];if(sc&&sc.gfx==='final')return toast('경기 종료 장면은 단축키 없이 버튼을 1초 길게 누르세요');if(sc)pick(sceneTarget(sc));return}
     if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.metaKey||e.altKey)return;
-    if(e.ctrlKey){const m=e.code.match(/^Digit([1-6])$/);if(m){e.preventDefault();qSend(+m[1]-1)}return}
+    if(e.ctrlKey)return;
     const k=e.key.toLowerCase();
     if(k==='escape'){e.preventDefault();capHide();return}
     if(/^[1-5]$/.test(k)){const c=CFG.cams[+k-1];if(c){e.preventDefault();pick({cam:c.id,pip:'',scene:''})}return}
@@ -2074,14 +2085,14 @@ if(MODE==='m'){
   const mCap={cat:'ALL',...capPref(),edit:null};
   function capDurBtns(){return `<div class="mgrid g4">${[[3,'3초'],[5,'5초'],[8,'8초'],[0,'계속']].map(([d,l])=>MB('capdur:'+d,l,mCap.dur===d?'on':'')).join('')}</div>`}
   function capSheet(){mCap.edit=null;const L=S.captions||[],st=capStatus();
-    const rows=L.filter(c=>mCap.cat==='ALL'||c.cat===mCap.cat);
+    const sl=capSlots(L),rows=L.filter(c=>mCap.cat==='ALL'||c.cat===mCap.cat).sort((a,b)=>((capSlotNo(a,sl)||99)-(capSlotNo(b,sl)||99)));
     sheet(`<h3>💬 예능 자막 <span class="mhint">누르면 바로 방송에 뜹니다</span></h3>
       <div class="mcapst${st.on?' live':''}">${esc(st.txt)}</div>
       <div class="mgrid g2" style="margin:8px 0">${MB('capoff','⏹ 자막 내리기','r')}${MB('close','닫기')}</div>
       <h3>표시 시간</h3>${capDurBtns()}
       <div class="mcapcats">${CAP_CATS.filter(([c])=>c==='ALL'||L.some(x=>x.cat===c)).map(([c,l])=>MB('caps:'+c,l,mCap.cat===c?'on':'')).join('')}</div>
       <div class="mcaplist">${rows.map(c=>{const t=CAP_STYLES[capStyleOf(c)],x=capText(c);
-        return `<div class="mcap" style="--a:${t.dot}">${MB('capgo:'+c.id,`<b>${esc(x.sub||t.n)}</b><span>${esc(x.full)}</span>`,'go')}${MB('capsel:'+c.id,'✏️','ed')}</div>`}).join('')}</div>`)}
+        return `<div class="mcap" style="--a:${t.dot}">${MB('capgo:'+c.id,`<b>${(n=>n?`<kbd>${n}</kbd> `:'')(capSlotNo(c,sl))}${esc(x.sub||t.n)}</b><span>${esc(x.full)}</span>`,'go')}${MB('capsel:'+c.id,'✏️','ed')}</div>`}).join('')}</div>`)}
   function capEditSheet(id,keep){const it=(S.captions||[]).find(c=>c.id===id);if(!it)return capSheet();
     const v=k=>keep?$(k==='subTag'?'cSub':k==='part1'?'cP1':'cP2').value:(it[k]||'');mCap.edit=id;
     sheet(`<h3>✏️ 자막 고쳐서 보내기</h3>
@@ -2172,8 +2183,8 @@ app.innerHTML=`
     <div class="row" style="align-items:flex-start;gap:8px"><details style="flex:1"><summary>수동 조정 (카운트·이닝·안타·실책·투구수)</summary><div class="adj" id="manual" style="margin-top:8px"></div>
       <p class="hint">이닝별 점수 수정: 해당 이닝·초/말로 이동 후 득점 ±1</p></details>
       ${BH('end','🏁 경기 종료 (1초 길게)',1000,'endb sm')}</div>
-    <p class="hint keyhint" style="margin:6px 2px 0" title="단축키 전체">⌨️ <b>투구</b> B·S·F · Shift+F 번트파울 · O 낫아웃 &nbsp;<b>주자</b> 7·8·9 = 3·2·1루 진루 · Alt+7·8·9 아웃 · M 모두 &nbsp;<b>기타</b> R 득점 · N/P 타자 · T 교체 · C 공수교대 · Z 되돌리기 · L 라인스코어
-      &nbsp;<b>방송</b> ${SFK.join('·')} 장면 · Shift+1~5 카메라 · F10 리플레이</p>
+    <p class="hint keyhint" style="margin:6px 2px 0" title="단축키 전체">⌨️ <b>투구</b> B·S·F · Shift+F 번트파울 · O 낫아웃 &nbsp;<b>주자</b> 7·8·9 = 3·2·1루 진루 · Alt+7·8·9 아웃 · M 모두 &nbsp;<b>기타</b> R 득점 · N/P 타자 · T 교체 · C 공수교대 · Z 되돌리기 · L 라인스코어 · I 타자정보 · Q 하단자막
+      &nbsp;<b>방송</b> ${SFK.join('·')} 장면 · Shift+1~5 카메라 · F10 리플레이 &nbsp;<b>자막</b> \` 자막 창 &nbsp;<b>?</b> 전체 단축키</p>
   </section>
 </div></div>
 <div class="page" id="p-lineup"></div>
@@ -2181,7 +2192,7 @@ app.innerHTML=`
 <div class="page" id="p-settings"></div>
 <div class="page" id="p-cap"></div>
 <dialog id="subDlg"></dialog><dialog id="roomDlg"></dialog>
-<div class="toast" id="toast"></div>`;
+<div class="kbdbar hide" id="kbdBar" onclick="window.focus()"></div><div class="toast" id="toast"></div>`;
 new ResizeObserver(fit).observe(document.querySelector('.preview'));
 document.getElementById('ticker').value=S.view.ticker;
 document.getElementById('ticker').addEventListener('input',e=>{S.view.ticker=e.target.value;commit(true)});
@@ -2203,11 +2214,118 @@ function renderCapTab(){const pg=document.getElementById('p-cap');
   document.getElementById('capPrev').appendChild(PREV_EL);capCtl.refresh()}
 document.addEventListener('keydown',e=>{if(tab==='cap'&&e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();capHide()}});
 
+/* ---------- 자막 창 (` 키로 열기) — 숫자 1~9 자막 송출은 이 창에 키보드가 있을 때만 ----------
+   키는 지금 클릭해 둔 창 하나에만 들어가므로, 기록 창(B·S·1~4·7~9…)과 자막 창(1~9·Esc·↑↓·Enter)이 겹치지 않는다.
+   보낸 뒤 기록 창으로 포커스를 자동으로 돌리지 않는다(돌리면 다음 숫자 키가 안타로 기록될 수 있음). */
+const DECK={w:null,doc:null,cat:'ALL',q:'',sel:0,sig:'',pip:false};
+const DECK_CSS=`body.deck{margin:0;padding:10px;background:#0B0F17;color:#E6EBF2;font-family:var(--font);display:flex;flex-direction:column;gap:8px;height:100vh;box-sizing:border-box;overflow:hidden}
+.deck .dk-kbd{border-radius:10px;padding:7px 10px;font-weight:800;font-size:13px;text-align:center;background:#263042;color:#93A0B4;cursor:pointer}
+.deck .dk-kbd.on{background:#14532D;color:#BBF7D0;box-shadow:inset 0 0 0 2px #22C55E}
+.deck .dk-st{font-size:12px;font-weight:700;color:#93A0B4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.deck .dk-st.live{color:#F0ABFC}
+.deck .dk-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.deck .dk-slot{position:relative;height:64px;border-radius:10px;border:1px solid #263042;border-left:5px solid var(--a,#7C3AED);background:#151B26;color:#E6EBF2;font:inherit;text-align:left;padding:6px 8px 6px 30px;cursor:pointer;overflow:hidden}
+.deck .dk-slot kbd{position:absolute;left:6px;top:6px;font-size:16px;font-weight:900;background:none;border:0;color:#fff;padding:0}
+.deck .dk-slot b{display:block;font-size:11px;color:#93A0B4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deck .dk-slot span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px;font-weight:800;line-height:1.25;max-height:2.5em;overflow:hidden}
+.deck .dk-slot.onair,.deck .dk-row.onair{background:#7C3AED;border-color:#A78BFA}.deck .dk-slot.empty{opacity:.35;cursor:default}
+.deck input{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid #263042;background:#151B26;color:#E6EBF2;font:inherit;font-size:13px}
+.deck .dk-cats{display:flex;gap:4px;flex-wrap:wrap}.deck .dk-cats button{font:inherit;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid #263042;background:#1F2633;color:#93A0B4;cursor:pointer}
+.deck .dk-cats button.on{background:#E6EBF2;color:#0B0F17}.deck .dk-cats button.none{opacity:.4}.deck .dk-cats kbd{font-size:9px;padding:0 3px;margin-left:2px;opacity:.8}
+.deck .dk-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:3px;min-height:60px}
+.deck .dk-row{display:flex;gap:6px;align-items:center;text-align:left;font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid transparent;border-left:4px solid var(--a,#7C3AED);background:#151B26;color:#E6EBF2;cursor:pointer}
+.deck .dk-row.sel{border-color:#E6EBF2}.deck .dk-row b{color:#93A0B4;font-size:11px;min-width:54px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deck .dk-row span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.deck .dk-row kbd{font-size:11px}
+.deck .dk-foot{display:flex;gap:6px;align-items:center}.deck .dk-foot select{flex:1;padding:6px;border-radius:8px;background:#151B26;color:#E6EBF2;border:1px solid #263042;font:inherit;font-size:12px}
+.deck .dk-hide{font:inherit;font-weight:800;padding:9px 12px;border-radius:10px;border:1px solid #DC2626;background:#7F1D1D;color:#fff;cursor:pointer;white-space:nowrap}
+.deck .dk-help{font-size:11px;color:#93A0B4;line-height:1.5}.deck .dk-help kbd{font-size:10px}
+.deck .toast{bottom:78px;max-width:90vw;text-align:center;font-size:13px}`;
+const dk=id=>DECK.doc&&DECK.doc.getElementById(id);
+const DECK_CK=['Q','W','E','R','T','Y','U','I','O']; // 분류 바로가기 Alt+Q~O = CAP_CATS 순서(전체·상황·심리·타자·투수·수비·작전·덕아웃·내 자막), 자막이 없는 분류가 있어도 키는 고정
+const deckHas=c=>c==='ALL'||(S.captions||[]).some(x=>x.cat===c);
+function deckCat(c){DECK.cat=c;DECK.sel=0;deckRender();const l=(CAP_CATS.find(x=>x[0]===c)||[])[1];if(!deckHas(c))deckToast(l+' 분류에는 자막이 없습니다')}
+function deckStep(n){const C=CAP_CATS.map(c=>c[0]).filter(deckHas),i=C.indexOf(DECK.cat);deckCat(C[(Math.max(0,i)+n+C.length)%C.length])}
+function deckRows(){const L=S.captions||[],k=DECK.q.trim().toLowerCase();
+  return L.filter(x=>(k||DECK.cat==='ALL'||x.cat===DECK.cat)&&(!k||`${x.subTag} ${x.part1} ${x.part2} ${x.id}`.toLowerCase().includes(k)))}
+function deckToast(m){const t=dk('dkToast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1500)}
+function deckSend(x,n){if(!x)return deckToast(n?n+'번 슬롯이 비어 있습니다 (자막 탭에서 지정)':'보낼 자막이 없습니다');
+  const pf=capPref();capShow(x,pf.dur,pf.pos);deckToast('🔴 '+(n?n+'번 · ':'')+capText(x).full);toast('💬 '+capText(x).full);deckRender()}
+async function openCapDeck(){
+  if(DECK.w&&!DECK.w.closed){try{DECK.w.focus()}catch(e){}return toast('💬 자막 창이 열려 있습니다 — 자막 창을 클릭하면 숫자 1~9로 송출')}
+  let w=null,pip=false;
+  try{if(window.documentPictureInPicture){w=await documentPictureInPicture.requestWindow({width:430,height:680});pip=true}}catch(e){w=null}
+  if(!w){w=window.open('','bbcapdeck','popup,width=440,height=740');if(!w)return toast('팝업이 막혔습니다: 주소창 오른쪽 팝업 차단 아이콘 → 항상 허용')}
+  DECK.w=w;DECK.doc=w.document;DECK.pip=pip;DECK.sig='';const d=w.document;
+  d.head.innerHTML='<meta charset="utf-8"><title>💬 자막 창 · 야구 라이브</title>';
+  document.querySelectorAll('style,link[rel=stylesheet]').forEach(n=>d.head.appendChild(d.importNode(n,true)));
+  const st=d.createElement('style');st.textContent=DECK_CSS;d.head.appendChild(st);
+  const opt=(o,cur)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===String(cur)?' selected':''}>${v}</option>`).join(''),pf=capPref();
+  d.body.className='mode-control deck';
+  d.body.innerHTML=`<div class="dk-kbd" id="dkKbd"></div><div class="dk-st" id="dkSt"></div><div class="dk-slots" id="dkSlots"></div>
+    <input id="dkQ" placeholder="🔍 검색 ( / )" autocomplete="off"><div class="dk-cats" id="dkCats"></div><div class="dk-list" id="dkList"></div>
+    <div class="dk-foot"><button class="dk-hide" data-d="hide">⏹ 내리기 <kbd>Esc</kbd></button>
+      <select id="dkDur" title="표시 시간">${opt({3:'3초',5:'5초',8:'8초',12:'12초',0:'내릴 때까지'},pf.dur)}</select>
+      <select id="dkPos" title="위치">${opt({low:'하단',mid:'중앙',top:'상단'},pf.pos)}</select></div>
+    <div class="dk-help"><kbd>1</kbd>~<kbd>9</kbd> 슬롯 송출 · <kbd>↑</kbd><kbd>↓</kbd> 고르기 <kbd>Enter</kbd> 송출 · <kbd>/</kbd> 검색 · <kbd>Alt</kbd>+<kbd>Q</kbd>~<kbd>O</kbd> 분류 바로가기 · <kbd>←</kbd><kbd>→</kbd>/<kbd>Tab</kbd> 다음 분류 · <kbd>Esc</kbd> 내리기<br>기록(B·S·안타…)은 기록 창을 클릭한 뒤 누르세요.</div>
+    <div class="toast" id="dkToast"></div>`;
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const [c,v]=b.dataset.d.split('|');
+    if(c==='hide')return capHide(),deckRender();
+    if(c==='slot')return deckSend(capSlots()[+v],+v+1);
+    if(c==='row'){const L=deckRows(),i=L.findIndex(x=>x.id===v);DECK.sel=Math.max(0,i);return deckSend(L[i])}
+    if(c==='cat')return deckCat(v);});
+  d.addEventListener('input',e=>{if(e.target.id==='dkQ'){DECK.q=e.target.value;DECK.sel=0;deckRender()}});
+  d.addEventListener('change',e=>{const id=e.target.id;if(id==='dkDur'||id==='dkPos'){const p=capPref();if(id==='dkDur')p.dur=+e.target.value;else p.pos=e.target.value;capSavePref(p)}});
+  d.addEventListener('keydown',deckKey);
+  w.addEventListener('pagehide',()=>{if(DECK.w===w){DECK.w=null;DECK.doc=null;kbdBar()}});
+  deckRender();try{w.focus()}catch(e){}toast(pip?'💬 자막 창(항상 위)을 열었습니다':'💬 자막 창을 열었습니다');kbdBar()}
+function deckKey(e){
+  if(e.key==='Alt'){e.preventDefault();return} // Alt만 눌렀을 때 브라우저 메뉴로 키가 넘어가지 않게
+  if(e.altKey&&!e.ctrlKey&&!e.metaKey){const m=e.code.match(/^Key([A-Z])$/),i=m?DECK_CK.indexOf(m[1]):-1;if(i>=0){e.preventDefault();return deckCat(CAP_CATS[i][0])}}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const inQ=e.target&&e.target.id==='dkQ',L=deckRows(),mv=n=>{e.preventDefault();DECK.sel=Math.max(0,Math.min(L.length-1,DECK.sel+n));deckRender(true)};
+  if(e.key==='ArrowDown')return mv(1);if(e.key==='ArrowUp')return mv(-1);
+  if(e.key==='Enter'){e.preventDefault();return deckSend(L[DECK.sel])}
+  if(e.key==='Escape'){e.preventDefault();if(inQ){e.target.blur();if(DECK.q){DECK.q='';e.target.value='';deckRender()}return}capHide();return deckRender()}
+  if(e.key==='Tab'){e.preventDefault();return deckStep(e.shiftKey?-1:1)}
+  if(inQ)return; // 검색칸에서는 글자 입력·←→ 커서 이동
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();return deckStep(e.key==='ArrowRight'?1:-1)}
+  const m=e.code.match(/^(?:Digit|Numpad)([1-9])$/);if(m){e.preventDefault();return deckSend(capSlots()[m[1]-1],+m[1])}
+  if(e.key==='/'){e.preventDefault();const q=dk('dkQ');q.focus();q.select();return}
+  if(/^F([1-9]|1[0-2])$/.test(e.key)&&e.key!=='F5'){e.preventDefault();return deckToast('장면·리플레이 키는 기록 창을 클릭한 뒤 누르세요')}
+  if(e.key.length===1&&e.key!==' '){e.preventDefault();deckToast('⌨ 기록하려면 기록 창을 클릭하세요 (자막 창에서는 기록되지 않음)')}}
+function deckRender(force){if(!DECK.w||DECK.w.closed)return;const st=capStatus(),L=deckRows(),sl=capSlots();DECK.sel=Math.max(0,Math.min(L.length-1,DECK.sel));
+  const s=dk('dkSt');s.textContent=st.txt;s.classList.toggle('live',st.on);
+  const sig=JSON.stringify([S.captions,st.on&&st.id,DECK.cat,DECK.q,DECK.sel]);if(sig===DECK.sig&&!force)return;DECK.sig=sig;
+  const a=x=>CAP_STYLES[capStyleOf(x)].dot,live=x=>st.on&&x&&st.id===x.id?' onair':'';
+  dk('dkSlots').innerHTML=sl.map((x,i)=>x?`<button class="dk-slot${live(x)}" data-d="slot|${i}" style="--a:${a(x)}"><kbd>${i+1}</kbd><b>${esc(capText(x).sub||'　')}</b><span>${esc(capText(x).p1)}${capText(x).p2?' '+esc(capText(x).p2):''}</span></button>`
+    :`<button class="dk-slot empty" data-d="slot|${i}"><kbd>${i+1}</kbd><b>비어 있음</b><span>자막 탭에서 슬롯 지정</span></button>`).join('');
+  dk('dkCats').innerHTML=CAP_CATS.map(([c,l],i)=>`<button class="${DECK.cat===c?'on':''}${deckHas(c)?'':' none'}" data-d="cat|${c}" title="Alt+${DECK_CK[i]}">${l} <kbd>${DECK_CK[i]}</kbd></button>`).join('');
+  dk('dkList').innerHTML=L.map((x,i)=>{const n=capSlotNo(x,sl);return `<button class="dk-row${i===DECK.sel?' sel':''}${live(x)}" data-d="row|${esc(x.id)}" style="--a:${a(x)}"><b>${esc(capText(x).sub||'')}</b><span>${esc(capText(x).full)}</span>${n?`<kbd>${n}</kbd>`:''}</button>`}).join('')||'<p class="hint">찾는 자막이 없습니다.</p>';
+  const r=dk('dkList').querySelector('.sel');if(r&&force)r.scrollIntoView({block:'nearest'})}
+// 키보드가 어느 창에 있는지 표시 (초록 = 이 창이 키를 받음)
+function kbdBar(){const deck=!!(DECK.w&&!DECK.w.closed),me=document.hasFocus(),b=document.getElementById('kbdBar');
+  if(b){b.className='kbdbar'+(me?(deck?' on':' hide'):'');b.textContent=me?'⌨ 키보드 → 기록 창 (자막 송출은 자막 창 클릭 후 1~9)':'⌨ 키보드가 다른 창에 있습니다 — 여기를 클릭하면 기록 키 입력'}
+  const k=dk('dkKbd');if(k){const on=DECK.doc.hasFocus();k.className='dk-kbd'+(on?' on':'');k.textContent=on?'⌨ 키보드 → 자막 창 · 숫자 1~9 = 자막 송출':'⌨ 클릭하면 이 창으로 키 입력 (지금은 기록 창이 키를 받음)'}}
+setInterval(()=>{if(DECK.w&&DECK.w.closed){DECK.w=null;DECK.doc=null}deckRender();kbdBar()},400);
+window.addEventListener('focus',kbdBar);window.addEventListener('blur',kbdBar);
+window.addEventListener('pagehide',()=>{try{if(DECK.w&&!DECK.pip)DECK.w.close()}catch(e){}});
+// 단축키 도움말 (?)
+function keyHelp(){let d=document.getElementById('keyDlg');if(!d){d=document.createElement('dialog');d.id='keyDlg';document.body.appendChild(d)}
+  const R=(k,t)=>`<tr><td><kbd>${k}</kbd></td><td>${t}</td></tr>`;
+  d.innerHTML=`<h2>⌨️ 단축키</h2><div class="grid g2" style="gap:18px;align-items:start"><div><h3>기록 창 (이 창)</h3><table class="keytbl">
+    ${R('B · S · F','볼 · 스트라이크 · 파울')}${R('Shift+F · O','번트파울 · 낫아웃')}${R('1 2 3 4','안타 · 2루타 · 3루타 · 홈런')}
+    ${R('K W H E','삼진 · 볼넷 · 사구 · 실책')}${R('G A J D','땅볼 · 뜬공 · 직선타 · 병살')}${R('V Y U','야수선택 · 희생플라이 · 희생번트')}
+    ${R('7 8 9','3·2·1루 주자 진루 (Alt = 아웃)')}${R('M · X','모두 진루 · 주자 정리')}${R('R · N/P · T · C','득점 · 타자 이동 · 교체 · 공수교대')}
+    ${R('Z','되돌리기')}${R('L · I · Q','라인스코어 · 타자 정보 · 하단 자막 켜고 끄기')}
+    ${R(SFK.join(' '),'스튜디오 장면')}${R('Shift+1~5','스튜디오 카메라')}${R('F10','리플레이')}${R('`','자막 창 열기')}${R('?','이 도움말')}</table></div>
+    <div><h3>자막 창 (자막 창을 클릭했을 때만)</h3><table class="keytbl">${R('1 ~ 9','슬롯 자막 송출')}${R('↑ ↓ · Enter','고르기 · 송출')}${R('/','검색')}${R('Alt+Q ~ O','분류 바로가기 (전체·상황·심리·타자·투수·수비·작전·덕아웃·내 자막, 왼쪽 Alt)')}${R('← → · Tab','이전·다음 분류')}${R('Esc','자막 내리기')}</table>
+    <p class="hint">키는 마지막으로 클릭한 창에만 들어갑니다. 위쪽 띠가 <b style="color:#22C55E">초록</b>인 창이 키를 받습니다.<br>자막 창에서 B·S 같은 기록 키를 누르면 기록되지 않고 안내만 나옵니다.</p></div></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="this.closest('dialog').close()">닫기 (Esc)</button></div>`;d.showModal()}
+
 /* ---------- live ---------- */
 function renderLive(){
   const g=S.game,v=S.view,c=cur(g),fT=S.teams[fldT(g)],pp=curPid(g),pt=ps(pp),A=S.teams.away,H=S.teams.home;
   document.getElementById('scenes').innerHTML=[['pre','⏳ 경기 전'],['live','🔴 경기 중'],['break','🔄 공수교대']].map(([k,l])=>B('scene:'+k,l,v.scene===k?'on':'')).join('')+BH('scene:final','종료 화면 (길게)',1000,v.scene==='final'?'on':'');
-  document.getElementById('togs').innerHTML=B('tog:showBatter','타자 정보','k-gfx '+(v.showBatter?'on':''))+B('tog:showLine','라인스코어','k-gfx '+(v.showLine?'on':''),'L')+B('tog:showEv','이벤트 배너','k-gfx '+(v.showEv?'on':''))+B('tog:showTicker','하단 자막','k-gfx '+(v.showTicker?'on':''));
+  document.getElementById('togs').innerHTML=B('tog:showBatter','타자 정보','k-gfx '+(v.showBatter?'on':''),'I')+B('tog:showLine','라인스코어','k-gfx '+(v.showLine?'on':''),'L')+B('tog:showEv','이벤트 배너','k-gfx '+(v.showEv?'on':''))+B('tog:showTicker','하단 자막','k-gfx '+(v.showTicker?'on':''),'Q')+B('capdeck','💬 자막 창','','`');
   const SV=S.view.studio;document.getElementById('studioBtns').innerHTML=SV&&SV.scenes?`<div class="hint" style="width:100%;margin-top:6px">🎬 스튜디오 장면 (이 창에서 ${SFK[0]}~ 키로도 전환)</div>`+SV.scenes.map((x,i)=>x.fin?BH('sreq:scene:'+x.id,esc(x.name)+' (길게)',1000,SV.pgm===x.id?'pgmb':''):B('sreq:scene:'+x.id,esc(x.name),SV.pgm===x.id?'pgmb':'',SFK[i]||'')).join('')+(SV.rep?B('sreq:replay:go',SV.rep===2?'⏹ 리플레이 중지':'⏪ 리플레이','k-rep'+(SV.rep===2?' on':''),'F10'):''):'';
   const d=(n,m,cl)=>Array.from({length:m},(_,i)=>`<i class="d ${i<n?cl:''}"></i>`).join('');
   document.getElementById('sit').innerHTML=`<div class="sit">
@@ -2460,14 +2578,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   doAct(a)});
 
 /* ---------- keyboard ---------- */
-const KEYS={b:'ball',s:'strike',f:'foul',o:'dk3',w:'pa:BB',h:'pa:HBP',e:'pa:E',v:'pa:FC',k:'pa:K',g:'pa:GO',a:'pa:FO',j:'pa:LO',y:'pa:SF',u:'pa:SH',d:'pa:DP',x:'rout',m:'advall',r:'runp',n:'next',p:'prev',c:'change',l:'tog:showLine',z:'undo',t:'sub:ph'};
+const KEYS={b:'ball',s:'strike',f:'foul',o:'dk3',w:'pa:BB',h:'pa:HBP',e:'pa:E',v:'pa:FC',k:'pa:K',g:'pa:GO',a:'pa:FO',j:'pa:LO',y:'pa:SF',u:'pa:SH',d:'pa:DP',x:'rout',m:'advall',r:'runp',n:'next',p:'prev',c:'change',l:'tog:showLine',i:'tog:showBatter',q:'tog:showTicker',z:'undo',t:'sub:ph'};
 document.addEventListener('keydown',e=>{
   // 1인 운영: 기록 창에서도 스튜디오 장면(F키)·카메라(Shift+숫자)를 원격 전환 — 입력칸에 있어도 F키는 브라우저 기능(도움말·찾기 등) 대신 장면 전환
   if(e.key==='F10'){e.preventDefault();const SV=S.view.studio;if(SV&&SV.rep)doAct('sreq:replay:go');else toast('스튜디오의 리플레이 녹화가 꺼져 있습니다');return}
   const fi=SFK.indexOf(e.key);if(fi>=0&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();const sc=((S.view.studio||{}).scenes||[])[fi];
     if(sc&&sc.fin)return toast('경기 종료 장면은 스튜디오에서 버튼을 1초 길게 누르세요');
     if(sc){doAct('sreq:scene:'+sc.id);toast('🎬 스튜디오 → '+sc.name)}else toast('스튜디오 창이 열려 있지 않거나 장면이 없습니다');return}
-  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||document.getElementById('subDlg').open||tab!=='live')return;
+  if(!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('dialog[open]')){
+    if(e.code==='Backquote'){e.preventDefault();return openCapDeck()} // 자막 창 열기/이동 — 자막 송출 키(1~9)는 자막 창 안에서만
+    if(e.key==='?'){e.preventDefault();return keyHelp()}}
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||tab!=='live')return;
   // 주자: 7·8·9 = 3·2·1루 주자 (홈에서 본 순서), Alt = 그 주자 아웃
   const rk=e.code.match(/^Digit([789])$/);if(rk){e.preventDefault();return doAct(`run:${e.altKey?'out':'adv'}:${9-rk[1]}`)}
   if(e.altKey)return;
